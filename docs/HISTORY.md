@@ -63,6 +63,16 @@ Tổng hợp từ **75 commit** trong Git (`2026-02-04` → `2026-10-06`, tác g
   - Tách 35 commit chuẩn Conventional Commits, nâng tổng lịch sử lên **`112` commits** trên `origin/main` (`2e1abaf`).
   - Bổ sung 5 concept Story Highlights từ `@posepalette_vn` (`Full Body`, `Blue Sparkle`, `Candy Cloud`, `9 Cut`, `Fairy Garden` → **`23` concept**), chú thích ngắn `Photo Palette+` trên `/about`, ghi nguồn `@photopalette_vn` & `@posepalette_vn` ở `/privacy`, và tối ưu LCP ảnh chính trên `Hero.tsx` (`fetchPriority="high"`, `decoding="sync"`).
 
+- **Giai đoạn 9 — CI, Code-Splitting, Hậu kỳ Photobooth, Đặt lịch nâng cao, VI/EN & Docker (`2026-12-24`):**
+  - Thêm GitHub Actions CI (`.github/workflows/ci.yml`), lazy-load route phụ và toàn bộ `/admin/*` trong `src/App.tsx`.
+  - Nâng cấp Photobooth: chữ ký tay (`Dancing Script`), 4 sticker vector (`S2`, `Tim`, `Sao`, `Film`), chọn màu mực, tải riêng từng ảnh gốc và chụp lại đúng 1 tấm lẻ (`retakeIndex`).
+  - Nâng cấp Booking API: `GET /api/bookings/availability` (không PII), chống trùng slot (`409 Conflict` theo `BOOKING_SLOT_CAPACITY`), và webhook thông báo `notifyBookingCreated` (`BOOKING_WEBHOOK_URL`).
+  - Thêm đa ngôn ngữ **VI / EN** (`src/i18n/I18nContext.tsx` + toggle trên `Navbar`/`Footer`).
+  - Thêm bộ triển khai production: `Dockerfile`, `nginx.conf`, `server/Dockerfile`, `docker-compose.yml`, `server/prisma/schema.postgresql.prisma` và [docs/DEPLOY.md](DEPLOY.md).
+  - Vá bảo mật an toàn (`npm audit fix --omit=dev`): root về **`0` prod vulnerabilities**, server sửa `body-parser` & `qs` (còn 4 transitive của CLI `prisma@6`).
+  - Chuẩn hóa bảng giá: gỡ `120.000` / `SELFBOOTH_120K`, thay bằng gói **`9-cut` (`150.000 đ`, `NINE_CUT_150K`)** trên toàn bộ frontend/backend/seed/test/docs.
+  - Cài đặt skill + CLI `agent-browser` (`0.45.1` + Chromium `159`) và kiểm thử live toàn bộ trang public + 7 trang Admin CMS (`1440px`, `1015px`, `390px`).
+
 ---
 
 ## Quyết định kỹ thuật đáng chú ý (ADR tóm tắt)

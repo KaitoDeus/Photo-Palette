@@ -192,6 +192,6 @@ erDiagram
 ## 4. Ranh giới bảo mật & cấu hình triển khai
 
 - **Auth & RBAC:** `POST /api/auth/login` xác thực bằng `bcryptjs.compare`, ký JWT lưu trong `httpOnly` cookie (`SameSite=Lax`). Middleware `requireAuth` bảo vệ toàn bộ route ghi (`branches`, `concepts`, `campaigns`, `frames`, `bookings`), `GET /api/bookings` (chứa PII) và `POST /api/seed`.
-- **Booking công khai:** `POST /api/bookings` mở cho khách nhưng validate bằng **Zod v4**, kiểm tra tồn tại `branchId`, chặn `SELFBOOTH_120K` ở chi nhánh không hỗ trợ Selfbooth và tính giá `totalAmount` hoàn toàn phía server.
+- **Booking công khai:** `POST /api/bookings` mở cho khách nhưng validate bằng **Zod v4**, kiểm tra tồn tại `branchId`, hỗ trợ 3 gói (`SMALL_70K`, `LARGE_100K`, `NINE_CUT_150K`) và tính giá `totalAmount` hoàn toàn phía server.
 - **CORS & Hardening:** `helmet`, `CORS_ORIGINS` allowlist, `express-rate-limit` (login, booking, share), limit JSON `2mb` (`32mb` riêng cho `POST /api/share`), `errorHandler` tập trung.
 - **Frontend/Backend tách rời:** Cấu hình qua `.env` (`VITE_API_URL`, `VITE_PUBLIC_SHARE_URL`) và `server/.env` (`JWT_SECRET`, `CORS_ORIGINS`, `ADMIN_SEED_USERNAME`, `ADMIN_SEED_PASSWORD`, `SHARE_TTL_HOURS`, `SHARE_UPLOAD_DIR`).

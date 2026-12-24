@@ -29,7 +29,7 @@ Hệ thống **Photo Palette Season 2** bao gồm website công khai (`/` và c�
 | Mã | Nhóm / Yêu cầu | Trạng thái (`2026-12-24`) | Ghi chú kiểm chứng |
 | :--- | :--- | :--- | :--- |
 | `FR-PUB-01` | `DisclaimerModal` chặn truy cập lần đầu (ngoài `/privacy`), mô tả trung thực việc tải tạm 24h khi tạo mã QR | Đạt | Đã đối chiếu mã nguồn & `UserLayout` (lưu `has_seen_disclaimer`) |
-| `FR-PUB-02` | Landing page Editorial Scrapbook: Hero, Stats động (`37`/`3`/`4`/`18`/`45`), `Season2Spotlight`, Pricing (`70K`/`100K`/`120K`), Gallery, HowItWorks, Testimonials | Đạt | Verify live `1440px`, `1015px`, `390px` (0 tràn ngang, 0 lỗi `HTTP 402`, 0 ảnh rỗng) |
+| `FR-PUB-02` | Landing page Editorial Scrapbook: Hero, Stats động (`37`/`4`/`23`/`45`), `Season2Spotlight`, Pricing (`70K`/`100K`/`150K` 9-cut), Gallery, HowItWorks, Testimonials | Đạt | Verify live `1440px`, `1015px`, `390px` (0 tràn ngang, 0 lỗi `HTTP 402`, 0 ảnh rỗng) |
 | `FR-PUB-03` | Điều hướng desktop top navbar gọn (`>=768px`) & mobile bottom bar (`<768px`) | Đạt | Verify live 8 tổ hợp (`/` & `/about`, `1440px` & `1015px`, top & scrolled): 0 scrollbar, 0 cắt chữ |
 | `FR-PUB-04` | Tra cứu `37` chi nhánh (`/about`): lọc Tỉnh/TP, Quận/Huyện, dịch vụ (`Photobooth`/`Selfbooth`), `Photo Palette+`, concept (`?concept=`), tìm kiếm; nút `Google Maps` & placeholder `"Đang cập nhật địa chỉ"` | Đạt | Verify live: Selfbooth `4`, Plus `3`, Fur Room `6`, #36 Quận 6 placeholder sạch |
 | `FR-PUB-05` | Trang chiến dịch & ưu đãi (`/campaigns`) hiển thị `5` chiến dịch Season 2 | Đạt | Verify live `/api/campaigns` HTTP 200 |
@@ -53,4 +53,4 @@ Hệ thống **Photo Palette Season 2** bao gồm website công khai (`/` và c�
 | Quyền riêng tư | `NFR-PRIV-01` | Đạt | `/privacy` & `DisclaimerModal` minh bạch upload tạm 24h khi người dùng bấm tạo QR |
 | Responsive | `NFR-RESP-01` | Đạt | Zero horizontal overflow tại `1440px`, `1015px`, `390px` |
 | Độ tin cậy | `NFR-REL-01` | Đạt | QR Share sống sót sau restart server; `AdminContext` xóa bền vững không hồi sinh frame đã xóa |
-| Kiểm thử | `NFR-TEST-01` | Đạt | `npm test`: `12/12` pass; `npm run server:test`: `13/13` pass (0 deprecation warning) |
+| Kiểm thử | `NFR-TEST-01` | Đạt | `npm test`: `19/19` pass (`5` files); `npm run server:test`: `14/14` pass (`4` files); QA live toàn bộ route public & Admin CMS bằng `agent-browser` |

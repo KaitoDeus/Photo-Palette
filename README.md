@@ -18,7 +18,7 @@
 ## Tính năng chính (Season 2)
 
 ### Trải nghiệm người dùng công khai
-- **Landing page (`/`)**: Thiết kế **Editorial Scrapbook** (nền giấy ấm `#FAF8F5`, điểm nhấn Burgundy `#8B1E28`, phụ trợ Winter Frost `#EBF2F7` cho Selfbooth, font `Be Vietnam Pro` + `Dancing Script` + `JetBrains Mono`), tích hợp lớp nền ảnh 3D chuyển động theo cuộn (**Three.js** thuần, chunk lazy, tắt trên mobile `< 768px`). Gồm Hero (đã tối ưu LCP `fetchPriority`), Stats động (`37` chi nhánh, `4` Selfbooth, `23` concept, `45` khung), `Season2Spotlight` kèm ảnh bìa Instagram thật, bảng giá (`70.000 đ` / `100.000 đ` / `Từ 120.000 đ` Selfbooth), quy trình 3 bước, đánh giá khách hàng và `#photobooth`.
+- **Landing page (`/`)**: Thiết kế **Editorial Scrapbook** (nền giấy ấm `#FAF8F5`, điểm nhấn Burgundy `#8B1E28`, phụ trợ Winter Frost `#EBF2F7` cho Selfbooth, font `Be Vietnam Pro` + `Dancing Script` + `JetBrains Mono`), tích hợp lớp nền ảnh 3D chuyển động theo cuộn (**Three.js** thuần, chunk lazy, tắt trên mobile `< 768px`). Gồm Hero (đã tối ưu LCP `fetchPriority`), Stats động (`37` chi nhánh, `4` Selfbooth, `23` concept, `45` khung), `Season2Spotlight` kèm ảnh bìa Instagram thật, bảng giá (`70.000 đ` / `100.000 đ` / `150.000 đ` 9-cut), quy trình 3 bước, đánh giá khách hàng và `#photobooth`.
 - **Photobooth trực tuyến (`/#photobooth`)**:
   - **Pre-camera setup**: Cho phép chọn layout, khung, bộ lọc màu, đếm ngược và chế độ Video Recap **trước** khi yêu cầu quyền camera WebRTC.
   - **5 layout**: `1x4` (`4:3`), `2x2` (`1:1`), `1x1` (`1:1`), `6-cut` (`3x2`, `4:3`), `9-cut` (`3x3`, `1:1`).
@@ -105,7 +105,8 @@ npm run dev:full
 | Campaigns | `POST` / `PUT` / `DELETE` | `/api/campaigns`, `/:id` | **Auth** |
 | Frames | `GET` | `/api/frames`, `/:id` | Public |
 | Frames | `POST` / `PUT` / `DELETE` | `/api/frames`, `/:id` | **Auth** |
-| Bookings | `POST` | `/api/bookings` | Public (Zod + giá chuẩn server) |
+| Bookings | `GET` | `/api/bookings/availability` | Public (chỉ trả số chỗ đã đặt, không lộ PII) |
+| Bookings | `POST` | `/api/bookings` | Public (Zod + chống trùng slot `409` + giá chuẩn server + webhook tùy chọn) |
 | Bookings | `GET` / `PATCH` / `DELETE` | `/api/bookings`, `/:id`, `/:id/status` | **Auth** |
 | Share | `POST` | `/api/share` | Public (rate-limited, lưu đĩa + DB, TTL 24h) |
 | Share | `GET` | `/api/share/:id`, `/:id/photo`, `/:id/video` | Public |
@@ -119,6 +120,7 @@ npm run dev:full
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Kiến trúc hệ thống, luồng dữ liệu & ER diagram
 - [docs/HISTORY.md](docs/HISTORY.md) — Lịch sử phát triển & các quyết định kỹ thuật
 - [docs/PROCESS.md](docs/PROCESS.md) — Quy trình phát triển, QA và vận hành
+- [docs/DEPLOY.md](docs/DEPLOY.md) — Triển khai Docker Compose, PostgreSQL & webhook thông báo
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Danh sách đã hoàn thành và backlog tiếp theo
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md)
 
