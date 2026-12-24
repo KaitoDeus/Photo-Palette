@@ -108,7 +108,7 @@ export const AdminLayout: React.FC = () => {
                 {item.badge !== null && (
                   <span
                     className={`font-mono-meta text-[11px] ${
-                      isActive ? "text-accent" : "text-muted"
+                      active ? "text-accent" : "text-muted"
                     }`}
                   >
                     {item.badge}
