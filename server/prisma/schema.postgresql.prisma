@@ -1,0 +1,127 @@
+// Opt-in Production PostgreSQL Schema for Photo Palette Season 2 (Prisma 6)
+// Local dev continues using schema.prisma (SQLite dev.db).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Branch {
+  id           Int             @id @default(autoincrement())
+  name         String
+  area         String
+  city         String
+  address      String
+  lat          Float?
+  lng          Float?
+  tier         String          @default("STANDARD") // "STANDARD" | "PLUS"
+  serviceTypes String          @default("[\"PHOTOBOOTH\"]")
+  specialHours String?
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  bookings     Booking[]
+  concepts     BranchConcept[]
+}
+
+model RoomConcept {
+  id          String          @id
+  name        String
+  slug        String          @unique
+  serviceType String          @default("PHOTOBOOTH")
+  season      String?
+  paletteHex  String?
+  description String
+  coverImage  String?
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  branches    BranchConcept[]
+}
+
+model BranchConcept {
+  branchId  Int
+  conceptId String
+  note      String?
+  branch    Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  concept   RoomConcept @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+
+  @@id([branchId, conceptId])
+}
+
+model Campaign {
+  id         String   @id
+  title      String
+  type       String
+  badge      String
+  summary    String
+  details    String?
+  startDate  String?
+  endDate    String?
+  branchRule String?
+  isFeatured Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Frame {
+  id            String   @id
+  name          String
+  layout        String
+  category      String
+  serviceType   String   @default("PHOTOBOOTH")
+  edition       String?
+  color         String
+  borderColor   String
+  textColor     String
+  overlayImage  String?
+  customMetrics String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Booking {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  customerName  String
+  customerPhone String
+  customerEmail String
+  branchId      Int
+  branchName    String
+  serviceType   String   @default("PHOTOBOOTH")
+  packageType   String
+  bookingDate   String
+  timeSlot      String
+  status        String   @default("PENDING")
+  totalAmount   Int
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  branch        Branch?  @relation(fields: [branchId], references: [id])
+}
+
+model AdminUser {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  name      String
+  role      String   @default("SUPER_ADMIN")
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ShareSession {
+  id        String   @id
+  photoPath String
+  videoPath String?
+  frameName String
+  layout    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}

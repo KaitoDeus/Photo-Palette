@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY prisma ./prisma
+RUN npx prisma generate --schema=./prisma/schema.postgresql.prisma
+
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=builder /app/package.json /app/package-lock.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/dist ./dist
+
+RUN mkdir -p /app/uploads/shares && chown -R node:node /app
+USER node
+
+EXPOSE 5000
+CMD ["sh", "-c", "npx prisma db push --schema=./prisma/schema.postgresql.prisma --skip-generate && node dist/index.js"]
