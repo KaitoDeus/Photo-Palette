@@ -4,141 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- SEO Meta Tags -->
-    <title>Photo Palette</title>
+    <title>Photo Palette — Season 2</title>
     <meta
       name="description"
-      content="Photo Palette - Ứng dụng Photobooth chụp ảnh Hàn Quốc online miễn phí số 1 Việt Nam. Chụp ảnh lấy ngay, nhiều khung hình đẹp, đa dạng filter màu sắc."
+      content="Photo Palette Season 2 — Trải nghiệm Photobooth và Selfbooth phong cách Hàn Quốc. Chụp thử online 1x4, 2x2, 6-cut, 9-cut, filter màu và tra cứu 37 studio toàn quốc."
     />
     <meta
       name="keywords"
-      content="photobooth online, chụp ảnh hàn quốc, photo palette, chụp ảnh lấy liền, photobooth vietnam, ứng dụng chụp ảnh đẹp"
+      content="photobooth online, selfbooth, photo palette season 2, chụp ảnh hàn quốc, photo palette"
     />
     <meta name="author" content="Võ Anh Khải" />
 
-    <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://photobooth-palette.vercel.app/" />
-    <meta
-      property="og:title"
-      content="Photo Palette - Photobooth Chụp Ảnh Hàn Quốc Online"
-    />
+    <meta property="og:title" content="Photo Palette — Season 2" />
     <meta
       property="og:description"
-      content="Trải nghiệm chụp ảnh Photobooth chuẩn Hàn Quốc ngay tại nhà. Miễn phí, không cần cài đặt, nhiều khung hình cực xinh!"
+      content="Photobooth & Selfbooth phong cách Hàn Quốc — thử khung 6-cut, 9-cut, 5 filter màu và tra cứu concept phòng chụp tại 37 chi nhánh."
     />
-    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image" content="/logo.jpeg" />
+    <meta property="twitter:card" content="summary" />
+    <meta property="twitter:title" content="Photo Palette — Season 2" />
+    <meta property="twitter:image" content="/logo.jpeg" />
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta
-      property="twitter:url"
-      content="https://photobooth-palette.vercel.app/"
-    />
-    <meta
-      property="twitter:title"
-      content="Photo Palette - Photobooth Chụp Ảnh Hàn Quốc Online"
-    />
-    <meta
-      property="twitter:description"
-      content="Trải nghiệm chụp ảnh Photobooth chuẩn Hàn Quốc ngay tại nhà. Miễn phí, không cần cài đặt!"
-    />
-    <meta property="twitter:image" content="/og-image.jpg" />
     <link rel="icon" href="/logo.jpeg" />
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['"Be Vietnam Pro"', "sans-serif"],
-            },
-            colors: {
-              brand: {
-                50: "#fff1f2", // Very light rose
-                100: "#ffe4e6", // Light rose
-                200: "#fecdd3", // Soft rose
-                300: "#fda4af", // Accent rose
-                400: "#fb7185", // Primary Brand Color
-                500: "#f43f5e", // Hover state
-                600: "#e11d48",
-                800: "#9f1239", // Dark text
-                900: "#881337",
-              },
-              cream: "#FDFCF8",
-              surface: "#ffffff",
-            },
-            animation: {
-              "fade-in": "fadeIn 0.3s ease-out",
-              "slide-up": "slideUp 0.4s ease-out",
-              "float-slow": "float 20s ease-in-out infinite",
-              "float-reverse": "floatReverse 25s ease-in-out infinite",
-              "pulse-slow": "pulseSlow 15s ease-in-out infinite",
-              "zoom-in": "zoomIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards",
-              "fade-in-bg": "fadeInBg 0.4s ease-out forwards",
-            },
-            keyframes: {
-              fadeIn: {
-                "0%": { opacity: "0" },
-                "100%": { opacity: "1" },
-              },
-              slideUp: {
-                "0%": { transform: "translateY(20px)", opacity: "0" },
-                "100%": { transform: "translateY(0)", opacity: "1" },
-              },
-              float: {
-                "0%, 100%": { transform: "translate(0, 0) scale(1)" },
-                "33%": { transform: "translate(30px, -50px) scale(1.1)" },
-                "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
-              },
-              floatReverse: {
-                "0%, 100%": {
-                  transform: "translate(0, 0) scale(1) rotate(0deg)",
-                },
-                "33%": {
-                  transform: "translate(-50px, 30px) scale(1.1) rotate(5deg)",
-                },
-                "66%": {
-                  transform: "translate(40px, -20px) scale(0.9) rotate(-5deg)",
-                },
-              },
-              pulseSlow: {
-                "0%, 100%": {
-                  opacity: "0.1",
-                  transform: "scale(1) translate(-50%, -50%)",
-                },
-                "50%": {
-                  opacity: "0.2",
-                  transform: "scale(1.2) translate(-50%, -50%)",
-                },
-              },
-              zoomIn: {
-                "0%": { opacity: "0", transform: "scale(0.8)" },
-                "100%": { opacity: "1", transform: "scale(1)" },
-              },
-              fadeInBg: {
-                "0%": { backgroundColor: "rgba(0, 0, 0, 0)" },
-                "100%": { backgroundColor: "rgba(0, 0, 0, 0.7)" },
-              },
-            },
-          },
-        },
-      };
-    </script>
-    <style>
-      /* Smooth scrolling for anchor links */
-      html {
-        scroll-behavior: smooth;
-        scroll-padding-top: 100px; /* Offset for fixed header */
-      }
-    </style>
-
-    <link rel="stylesheet" href="/src/index.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body
-    class="bg-brand-50 text-slate-700 antialiased selection:bg-brand-200 selection:text-brand-900"
-  >
+  <body class="bg-paper text-ink antialiased selection:bg-accent-soft selection:text-accent">
     <div id="root"></div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
