@@ -88,6 +88,7 @@ Luôn đọc `SKILL.md` của skill liên quan trước khi thực hiện tác v
 | Triển khai auth backend thật (bcrypt/argon2, JWT/session, RBAC) | `.agents/skills/auth-implementation-patterns/SKILL.md` |
 | Thiết kế generic/utility types dùng chung frontend–backend | `.agents/skills/typescript-advanced-types/SKILL.md` |
 | Tham chiếu Meta Astryx design system / CLI `astryx` (chỉ áp dụng khi dự án dùng `@astryxdesign/*` hoặc khi người dùng yêu cầu) | `.agents/skills/astryx/SKILL.md` |
+| Tự động hóa & QA trình duyệt qua CLI `agent-browser` (chỉ chạy sau khi cài `npm i -g agent-browser && agent-browser install`) | `.agents/skills/agent-browser/SKILL.md` |
 | Tìm kiếm/chỉnh sửa hàng loạt & chạy check nhanh (Antigravity MCP) | `.agents/plugins/agy-fast/` (xem `rules/AGENTS.md` trong plugin) |
 
 ---

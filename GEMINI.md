@@ -10,7 +10,7 @@
 
 Workspace này có thư mục `.agents/` được ưu tiên **cao hơn** cấu hình global (`~/.gemini/config/` và `~/.agents/`):
 
-- **Skills (`.agents/skills/`):** 10 skill đã rà soát an toàn (`unslop`, `impeccable`, `vercel-react-best-practices`, `web-design-guidelines`, `vercel-composition-patterns`, `nodejs-backend-patterns`, `auth-implementation-patterns`, `typescript-advanced-types`, `tailwind-design-system`, `astryx`). Chỉ đọc `SKILL.md` đầy đủ khi tác vụ khớp với domain tương ứng (progressive disclosure). Lưu ý: `astryx` điều phối qua `@astryxdesign/cli` (`0.7.34`, đã cài global); dự án hiện chưa dùng `@astryxdesign/core` nên giữ UI stack hiện tại trừ khi người dùng yêu cầu.
+- **Skills (`.agents/skills/`):** 11 skill đã rà soát an toàn (`unslop`, `impeccable`, `vercel-react-best-practices`, `web-design-guidelines`, `vercel-composition-patterns`, `nodejs-backend-patterns`, `auth-implementation-patterns`, `typescript-advanced-types`, `tailwind-design-system`, `astryx`, `agent-browser`). Chỉ đọc `SKILL.md` đầy đủ khi tác vụ khớp với domain tương ứng (progressive disclosure). Lưu ý: `astryx` điều phối qua `@astryxdesign/cli` (`0.7.34`, đã cài global); dự án hiện chưa dùng `@astryxdesign/core` nên giữ UI stack hiện tại trừ khi người dùng yêu cầu. Riêng `agent-browser` là discovery stub (`SKILL.md`), cần cài global CLI (`npm i -g agent-browser && agent-browser install`) trước khi gọi lệnh.
 - **Plugin (`.agents/plugins/agy-fast/` — v0.4.0):**
   - Cung cấp 5 MCP tool eager (`batch_search`, `apply_edits`, `read_slices`, `quick_outline`, `run_checks`) và `SessionStart` hook.
   - Cấu hình `mcp_config.json` dùng `"command": "node"` để portable giữa các máy. Nếu môi trường GUI trên máy local không nhận `PATH`, chạy:
