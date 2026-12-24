@@ -1,8 +1,20 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, MapPin, X } from "lucide-react";
 import Button from "../../../components/common/Button";
 import { useAdmin } from "../../admin/context/AdminContext";
 import { BookingPackageType } from "../../admin/types";
+import { api } from "../../../services/api";
+
+const TIME_SLOTS = [
+  "09:30 - 10:30",
+  "10:30 - 11:30",
+  "13:00 - 14:00",
+  "14:00 - 15:00",
+  "15:30 - 16:30",
+  "17:00 - 18:00",
+  "19:00 - 20:00",
+  "20:30 - 21:30",
+];
 
 interface CustomerBookingModalProps {
   isOpen: boolean;
@@ -35,6 +47,23 @@ export const CustomerBookingModal: React.FC<CustomerBookingModalProps> = ({
   const [createdCode, setCreatedCode] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [slotCapacity, setSlotCapacity] = useState(3);
+  const [bookedBySlot, setBookedBySlot] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!isOpen || !selectedBranchId || !bookingDate) return;
+    let cancelled = false;
+    api.bookings.availability(Number(selectedBranchId), bookingDate).then((res) => {
+      if (cancelled) return;
+      if (res.success && res.data) {
+        setSlotCapacity(res.data.capacity);
+        setBookedBySlot(res.data.bookedBySlot || {});
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, selectedBranchId, bookingDate]);
 
   const [prevDefaultBranchId, setPrevDefaultBranchId] = useState(defaultBranchId);
   if (defaultBranchId !== prevDefaultBranchId) {
@@ -49,14 +78,7 @@ export const CustomerBookingModal: React.FC<CustomerBookingModalProps> = ({
     [branches, selectedBranchId],
   );
 
-  const supportsSelfbooth = Boolean(
-    selectedBranch?.serviceTypes?.includes("SELFBOOTH"),
-  );
-
-  const effectivePackageType: BookingPackageType =
-    !supportsSelfbooth && packageType === "SELFBOOTH_120K"
-      ? "LARGE_100K"
-      : packageType;
+  const effectivePackageType: BookingPackageType = packageType;
 
   if (!isOpen) return null;
 
@@ -69,11 +91,10 @@ export const CustomerBookingModal: React.FC<CustomerBookingModalProps> = ({
     }
 
     setIsSubmitting(true);
-    const serviceType =
-      effectivePackageType === "SELFBOOTH_120K" ? "SELFBOOTH" : "PHOTOBOOTH";
+    const serviceType = "PHOTOBOOTH";
     const totalAmount =
-      effectivePackageType === "SELFBOOTH_120K"
-        ? 120000
+      effectivePackageType === "NINE_CUT_150K"
+        ? 150000
         : effectivePackageType === "LARGE_100K"
           ? 100000
           : 70000;
@@ -218,21 +239,18 @@ export const CustomerBookingModal: React.FC<CustomerBookingModalProps> = ({
 
                   <button
                     type="button"
-                    disabled={!supportsSelfbooth}
-                    onClick={() => setPackageType("SELFBOOTH_120K")}
-                    className={`p-3 rounded-xl border text-left transition-colors ${
-                      !supportsSelfbooth
-                        ? "border-rule bg-subtle text-meta opacity-50 cursor-not-allowed"
-                        : effectivePackageType === "SELFBOOTH_120K"
-                          ? "border-frost-ink bg-frost cursor-pointer"
-                          : "border-rule bg-paper hover:border-frost-ink/40 cursor-pointer"
+                    onClick={() => setPackageType("NINE_CUT_150K")}
+                    className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                      effectivePackageType === "NINE_CUT_150K"
+                        ? "border-frost-ink bg-frost"
+                        : "border-rule bg-paper hover:border-frost-ink/40"
                     }`}
                   >
                     <div className="text-xs font-semibold text-ink">
-                      Selfbooth
+                      9-cut
                     </div>
                     <div className="font-mono-meta text-xs text-frost-ink mt-0.5">
-                      {supportsSelfbooth ? "từ 120.000 đ" : "chưa hỗ trợ"}
+                      150.000 đ
                     </div>
                   </button>
                 </div>
@@ -256,14 +274,16 @@ export const CustomerBookingModal: React.FC<CustomerBookingModalProps> = ({
                     onChange={(e) => setTimeSlot(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-lg border border-rule text-sm text-ink bg-surface focus:outline-none focus:border-accent"
                   >
-                    <option value="09:30 - 10:30">09:30 - 10:30</option>
-                    <option value="10:30 - 11:30">10:30 - 11:30</option>
-                    <option value="13:00 - 14:00">13:00 - 14:00</option>
-                    <option value="14:00 - 15:00">14:00 - 15:00</option>
-                    <option value="15:30 - 16:30">15:30 - 16:30</option>
-                    <option value="17:00 - 18:00">17:00 - 18:00</option>
-                    <option value="19:00 - 20:00">19:00 - 20:00</option>
-                    <option value="20:30 - 21:30">20:30 - 21:30</option>
+                    {TIME_SLOTS.map((slot) => {
+                      const used = bookedBySlot[slot] || 0;
+                      const remain = Math.max(0, slotCapacity - used);
+                      const full = remain === 0;
+                      return (
+                        <option key={slot} value={slot} disabled={full}>
+                          {slot} {full ? "(Hết chỗ)" : `(${remain}/${slotCapacity})`}
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
               </div>

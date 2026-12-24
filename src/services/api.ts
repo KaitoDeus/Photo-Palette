@@ -208,6 +208,13 @@ export const api = {
 
   // --- BOOKINGS ---
   bookings: {
+    availability: async (branchId: number, date: string) =>
+      request<{
+        branchId: number;
+        date: string;
+        capacity: number;
+        bookedBySlot: Record<string, number>;
+      }>(`/bookings/availability?branchId=${branchId}&date=${encodeURIComponent(date)}`),
     getAll: async (params?: {
       branchId?: number | string;
       status?: string;

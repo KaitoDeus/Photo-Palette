@@ -2,8 +2,10 @@ import { Router, Request, Response, NextFunction } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
+import { env } from "../config/env.js";
 import { requireAuth } from "../middlewares/auth.js";
 import { validateBody } from "../middlewares/validate.js";
+import { notifyBookingCreated } from "../services/notifyBooking.js";
 import { PACKAGE_PRICES } from "../utils/parsers.js";
 
 export const bookingRouter = Router();
@@ -18,7 +20,7 @@ const createBookingSchema = z.object({
   branchId: z.coerce.number().int().positive(),
   branchName: z.string().trim().optional(),
   serviceType: z.enum(["PHOTOBOOTH", "SELFBOOTH"]).optional(),
-  packageType: z.enum(["SMALL_70K", "LARGE_100K", "SELFBOOTH_120K"]),
+  packageType: z.enum(["SMALL_70K", "LARGE_100K", "NINE_CUT_150K"]),
   bookingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày chụp phải theo dạng YYYY-MM-DD."),
   timeSlot: z.string().trim().min(3),
   notes: z.string().trim().max(500).nullable().optional(),
@@ -43,6 +45,52 @@ function generateBookingCode(): string {
   }
   return code;
 }
+
+// GET /api/bookings/availability?branchId=1&date=YYYY-MM-DD (Public aggregate — zero PII)
+bookingRouter.get(
+  "/availability",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const branchId = Number.parseInt(String(req.query.branchId || ""), 10);
+      const date = String(req.query.date || "");
+
+      if (Number.isNaN(branchId) || branchId <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        res.status(400).json({
+          success: false,
+          message: "Tham số branchId hoặc date (YYYY-MM-DD) không hợp lệ.",
+        });
+        return;
+      }
+
+      const activeBookings = await prisma.booking.groupBy({
+        by: ["timeSlot"],
+        where: {
+          branchId,
+          bookingDate: date,
+          status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+        },
+        _count: { timeSlot: true },
+      });
+
+      const bookedBySlot: Record<string, number> = {};
+      for (const row of activeBookings) {
+        bookedBySlot[row.timeSlot] = row._count.timeSlot;
+      }
+
+      res.json({
+        success: true,
+        data: {
+          branchId,
+          date,
+          capacity: env.BOOKING_SLOT_CAPACITY,
+          bookedBySlot,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 // GET /api/bookings (Protected — contains customer PII)
 bookingRouter.get("/", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
@@ -131,6 +179,23 @@ bookingRouter.post(
         return;
       }
 
+      const activeCount = await prisma.booking.count({
+        where: {
+          branchId: branch.id,
+          bookingDate: body.bookingDate,
+          timeSlot: body.timeSlot,
+          status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+        },
+      });
+
+      if (activeCount >= env.BOOKING_SLOT_CAPACITY) {
+        res.status(409).json({
+          success: false,
+          message: "Khung giờ này đã kín chỗ tại chi nhánh đã chọn. Vui lòng chọn giờ khác.",
+        });
+        return;
+      }
+
       let code = generateBookingCode();
       let existing = await prisma.booking.findUnique({ where: { code } });
       while (existing) {
@@ -154,6 +219,21 @@ bookingRouter.post(
           totalAmount: pkg.amount,
           notes: body.notes || null,
         },
+      });
+
+      // Fire-and-forget webhook notification (Email/Zalo relay when configured)
+      void notifyBookingCreated({
+        id: created.id,
+        code: created.code,
+        customerName: created.customerName,
+        customerPhone: created.customerPhone,
+        branchId: created.branchId,
+        branchName: created.branchName,
+        serviceType: created.serviceType,
+        packageType: created.packageType,
+        bookingDate: created.bookingDate,
+        timeSlot: created.timeSlot,
+        totalAmount: created.totalAmount,
       });
 
       res.status(201).json({

@@ -15,6 +15,8 @@ const EnvSchema = z.object({
   ADMIN_SEED_PASSWORD: z.string().min(6).default("admin123"),
   SHARE_TTL_HOURS: z.coerce.number().positive().max(168).default(24),
   SHARE_UPLOAD_DIR: z.string().default("./uploads/shares"),
+  BOOKING_SLOT_CAPACITY: z.coerce.number().int().positive().max(20).default(3),
+  BOOKING_WEBHOOK_URL: z.string().optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
