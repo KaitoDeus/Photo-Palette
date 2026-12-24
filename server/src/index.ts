@@ -1,53 +1,35 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import { branchRouter } from "./routes/branches.js";
-import { frameRouter } from "./routes/frames.js";
-import { bookingRouter } from "./routes/bookings.js";
-import { statsRouter } from "./routes/stats.js";
-import { seedRouter } from "./routes/seed.js";
-import { shareRouter } from "./routes/shares.js";
+import { createApp } from "./app.js";
+import { env } from "./config/env.js";
+import { prisma } from "./prisma.js";
+import { cleanupExpiredShares, ensureUploadDir } from "./services/shareStorage.js";
 
-dotenv.config();
+const app = createApp();
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+ensureUploadDir()
+  .then(() => cleanupExpiredShares())
+  .catch((err) => console.warn("[shareStorage] init warning:", err));
 
-// Middlewares
-app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+const cleanupTimer = setInterval(() => {
+  cleanupExpiredShares().catch((err) =>
+    console.warn("[shareStorage] cleanup warning:", err),
+  );
+}, 30 * 60 * 1000);
+cleanupTimer.unref();
 
-// API Routes
-app.use("/api/branches", branchRouter);
-app.use("/api/frames", frameRouter);
-app.use("/api/bookings", bookingRouter);
-app.use("/api/stats", statsRouter);
-app.use("/api/seed", seedRouter);
-app.use("/api/share", shareRouter);
+const server = app.listen(env.PORT, () => {
+  console.log(`Photo Palette Season 2 API running at http://localhost:${env.PORT}`);
+});
 
-// Health check endpoint
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
-    service: "Photo Palette Studio Backend API",
-    version: "1.0.0",
-    timestamp: new Date().toISOString(),
+async function shutdown(signal: string) {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  clearInterval(cleanupTimer);
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
   });
-});
+}
 
-// Root endpoint
-app.get("/", (_req, res) => {
-  res.send("Photo Palette API Server is running. Visit /api/health for system status.");
-});
-
-// Start Server
-app.listen(PORT, () => {
-  console.log(`===============================================`);
-  console.log(`🚀 Photo Palette Backend API Server is running!`);
-  console.log(`📡 URL: http://localhost:${PORT}`);
-  console.log(`🔍 Health Check: http://localhost:${PORT}/api/health`);
-  console.log(`===============================================`);
-});
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 export default app;
