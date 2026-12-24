@@ -50,14 +50,24 @@ Tổng hợp từ **75 commit** trong Git (`2026-02-04` → `2026-10-06`, tác g
 - Phát hiện thêm các lỗi cần đưa vào backlog: `noise.svg` trả `HTTP 402`, `/share/:id` link `/photobooth` hỏng, mâu thuẫn `/privacy` vs `/api/share`, auth client-only, sai lệch `24` vs `35` chi nhánh, `PosePalette` typo, thiếu `GENERAL` trong modal tạo frame, sidebar đè nội dung ở `1015px`, lỗ hổng `npm audit`.
 - Soạn bộ tài liệu chuẩn: `README.md`, `AGENTS.md`, `GEMINI.md`, `CONTRIBUTING.md`, `docs/SRS.md`, `docs/ARCHITECTURE.md`, `docs/HISTORY.md`, `docs/PROCESS.md`, `docs/ROADMAP.md`.
 
+### Giai đoạn 8 — Triển khai Photo Palette Season 2 (`2026-12-24`, chưa commit)
+- Nghiên cứu công khai từ `@photopalette_vn` (`Photo Palette Season 2`): mô hình kép `Photobooth` / `Selfbooth`, hạng flagship `Photo Palette+` (`Chợ Gạo`, `Gò Vấp`, `Tân Phú`), bộ sưu tập `Christmas Edition 2026`, `Photo Sleeve 2026`, giờ mở cửa khuya `24–25/12`, ưu đãi sinh nhật tháng 12 và Grand Opening Selfbooth Cầu Giấy. *(Ghi chú: Linktree `linktr.ee/paletteculture_vn` gặp lỗi chứng chỉ TLS `net::ERR_CERT_AUTHORITY_INVALID` nên giữ nguyên #1–#35 và bổ sung #36 Quận 6, #37 Cần Thơ dạng `"Đang cập nhật địa chỉ"`).*
+- **Nền tảng & bảo mật:** Chuyển từ Tailwind Play CDN sang **Tailwind CSS v4** (`@tailwindcss/vite`, `@theme` trong `src/index.css`, sửa thiếu `import "./index.css";` trong `src/index.tsx`); gỡ `sharp`/`jimp`, hạ `@types/express` về `^4.17.21`; triển khai auth thật (`bcryptjs` + JWT `httpOnly` cookie + `requireAuth` + Zod v4 + `helmet` + `express-rate-limit` + `errorHandler`).
+- **Mở rộng dữ liệu (Prisma 6 + SQLite):** `37` chi nhánh, `18` `RoomConcept` (N–N với `Branch`), `5` `Campaign`, `45` frame (`40` webp + `5` SVG Season 2), `ShareSession` lưu đĩa (`server/uploads/shares/`, TTL 24h).
+- **Photobooth & UX:** Pre-camera setup trước khi xin quyền camera, thêm layout `6-cut` (`GRID_3X2`) và `9-cut` (`GRID_3X3`), `5` bộ lọc màu, sửa các lỗi `AdminContext`, `CustomerBookingModal`, `SharePage`, `GalleryPage`, `PrivacyPolicyPage`, `ContactPage`, `Navbar` (`1015px`), `AboutPage` (`<select>` mũi tên đơn & placeholder bản đồ).
+- **Dọn file thừa & kiểm thử:** Xóa `Background3D.tsx`, `DesktopView.tsx`, `MobileView.tsx`, `ViewProps.ts`, `CustomDropdown.tsx` và 4 ảnh khung cũ. Bổ sung bộ test **Vitest + React Testing Library** (`12/12` PASS) và **Supertest** (`13/13` PASS).
+
 ---
 
 ## Quyết định kỹ thuật đáng chú ý (ADR tóm tắt)
 
 | Quyết định | Lựa chọn | Lý do |
 | :--- | :--- | :--- |
-| Định dạng khung ảnh | SVG/PNG → WebP + `imageSlots` | Giảm nặng tải trang, giữ nét overlay, định vị chính xác từng ô ảnh |
-| Bản đồ chi nhánh | Leaflet → revert về Google Maps iframe (`9af1d81`) | Đơn giản hơn, không tốn phụ thuộc thư viện bản đồ & lỗi hiển thị tile |
-| Điều hướng | Top Navbar → Desktop Sidebar + Mobile Bottom Bar | Tận dụng chiều ngang desktop và dễ thao tác bằng ngón cái trên di động |
-| Render QR Code | `QRCode.toDataURL` (`cb23734`) | Khắc phục lỗi canvas QR trắng trên một số trình duyệt/modal animation |
-| Persistence giai đoạn dev | SQLite + Prisma 6 + fallback `localStorage` | Chạy nhanh tại local không cần cài DB server ngoài |
+| Định dạng khung ảnh | WebP (legacy) + SVG overlay (Season 2) + `imageSlots` | Giảm nặng tải trang, dễ dựng chính xác khung `6-cut`/`9-cut` |
+| Thiết kế giao diện | Editorial Scrapbook (`#FAF8F5`, `#8B1E28`, Winter Frost `#EBF2F7`) | Tách khỏi style AI-slop cũ, đồng nhất nhận diện Season 2 |
+| Điều hướng | Top Navbar gọn (desktop `>=768px`) + Bottom Bar (mobile) | Triệt tiêu hoàn toàn lỗi sidebar hover đè nội dung ở `1015px` |
+| Xác thực Admin | `bcryptjs` + JWT `httpOnly` cookie + `requireAuth` | Bảo vệ toàn bộ route ghi, PII booking và `/api/seed` |
+| Lưu trữ QR Share | Đĩa cục bộ `server/uploads/shares/` + SQLite `ShareSession` (TTL 24h) | Không mất ảnh/video khi restart server, tự dọn mỗi 30 phút |
+| Tailwind CSS | Tailwind v4 (`@tailwindcss/vite` + `@theme`) | Bỏ phụ thuộc Play CDN ngoài, đóng gói CSS tĩnh nhanh (~59 kB) |
+| Bản đồ chi nhánh | Google Maps iframe + nút mở link ngoài + placeholder `"Đang cập nhật"` | Ổn định, vẫn truy cập được nếu sandbox chặn embed |
+| Kiểm thử tự động | Vitest + RTL (frontend) + Supertest (backend `createApp()`) | Chạy nhanh (<5s), xác minh auth `401`, giá booking chuẩn server, CRUD & QR TTL |

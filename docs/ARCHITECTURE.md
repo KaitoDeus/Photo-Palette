@@ -1,6 +1,6 @@
-# Kiến trúc hệ thống — Photo Palette
+# Kiến trúc hệ thống — Photo Palette Season 2
 
-Tài liệu mô tả cấu trúc thành phần, luồng dữ liệu chính, mô hình thực thể (ER) và các giới hạn kiến trúc hiện tại của **Photo Palette**.
+Mô tả cấu trúc thành phần, luồng dữ liệu chính, mô hình thực thể (ER) và ranh giới bảo mật của **Photo Palette Season 2** (`2026-12-24`).
 
 ---
 
@@ -8,54 +8,68 @@ Tài liệu mô tả cấu trúc thành phần, luồng dữ liệu chính, mô 
 
 ```mermaid
 flowchart TB
-  subgraph Client["Frontend SPA (React 19 + Vite 6 :5173)"]
-    Pub["Trang cong khai (UserLayout)"]
-    PB["Photobooth Engine (#photobooth)"]
-    Share["Trang QR Share (/share/:id)"]
-    Admin["Admin CMS (/admin/*)"]
-    Ctx["AdminContext (State + localStorage fallback)"]
-    API["src/services/api.ts (fetch /api)"]
+  subgraph Client["Frontend SPA (React 19 + Vite 6 + Tailwind v4 :5173)"]
+    Pub["Public Routes (/, /about, /campaigns, /frames, /gallery, /contact, /privacy)"]
+    PB["Photobooth Engine (#photobooth — Pre-camera + 5 layouts + 5 filters)"]
+    Share["Standalone QR Share (/share/:id)"]
+    Admin["Admin CMS (/admin/login, /admin/*)"]
+    AuthCtx["AuthContext (/api/auth/* cookie)"]
+    AdminCtx["AdminContext (branches, frames, concepts, campaigns, bookings)"]
+    API["src/services/api.ts (credentials: include)"]
 
-    Pub --> Ctx
-    PB --> Ctx
-    Admin --> Ctx
-    Ctx --> API
+    Pub --> AdminCtx
+    PB --> AdminCtx
+    Admin --> AuthCtx
+    Admin --> AdminCtx
+    AuthCtx --> API
+    AdminCtx --> API
     Share --> API
     PB --> API
   end
 
   subgraph Server["Backend API (Express 4 + TS :5000)"]
-    Idx["server/src/index.ts (CORS + JSON 50MB)"]
-    RBranch["/api/branches"]
-    RFrame["/api/frames"]
-    RBooking["/api/bookings"]
+    App["server/src/app.ts (createApp, helmet, CORS allowlist, cookie-parser)"]
+    RAuth["/api/auth (login/logout/me, bcrypt + JWT httpOnly)"]
+    RBranch["/api/branches (public GET, requireAuth writes)"]
+    RConcept["/api/concepts (public GET, requireAuth writes)"]
+    RCampaign["/api/campaigns (public GET, requireAuth writes)"]
+    RFrame["/api/frames (public GET, requireAuth writes)"]
+    RBooking["/api/bookings (public POST + Zod + server price; requireAuth reads/writes)"]
     RStats["/api/stats"]
-    RSeed["/api/seed"]
-    RShare["/api/share (In-memory Map, TTL 24h)"]
+    RSeed["/api/seed (requireAuth)"]
+    RShare["/api/share (rate-limited, TTL 24h)"]
 
-    Idx --> RBranch
-    Idx --> RFrame
-    Idx --> RBooking
-    Idx --> RStats
-    Idx --> RSeed
-    Idx --> RShare
+    App --> RAuth
+    App --> RBranch
+    App --> RConcept
+    App --> RCampaign
+    App --> RFrame
+    App --> RBooking
+    App --> RStats
+    App --> RSeed
+    App --> RShare
   end
 
   subgraph Data["Persistence"]
     Prisma["Prisma ORM 6 (server/src/prisma.ts)"]
     SQLite["SQLite (server/prisma/dev.db)"]
-    LS["Browser localStorage"]
+    Disk["server/uploads/shares/ (photo + video files)"]
+    LS["Browser localStorage (offline cache + has_seen_disclaimer)"]
   end
 
-  API -- "HTTP JSON (Vite proxy)" --> Idx
+  API -- "HTTP JSON + Cookie" --> App
+  RAuth --> Prisma
   RBranch --> Prisma
+  RConcept --> Prisma
+  RCampaign --> Prisma
   RFrame --> Prisma
   RBooking --> Prisma
   RStats --> Prisma
   RSeed --> Prisma
+  RShare --> Prisma
+  RShare --> Disk
   Prisma --> SQLite
-  Ctx -. "Fallback khi offline" .-> LS
-  Share -. "Fallback pp_share_id" .-> LS
+  AdminCtx -. "Offline fallback" .-> LS
 ```
 
 ---
@@ -65,6 +79,8 @@ flowchart TB
 ```mermaid
 erDiagram
   BRANCH ||--o{ BOOKING : "has many"
+  BRANCH ||--o{ BRANCH_CONCEPT : "offers"
+  ROOM_CONCEPT ||--o{ BRANCH_CONCEPT : "available at"
 
   BRANCH {
     int id PK
@@ -74,9 +90,41 @@ erDiagram
     string address
     float lat
     float lng
+    string tier
+    string serviceTypes
+    string specialHours
     boolean isActive
-    datetime createdAt
-    datetime updatedAt
+  }
+
+  ROOM_CONCEPT {
+    string id PK
+    string name
+    string slug UK
+    string serviceType
+    string season
+    string paletteHex
+    string description
+    string coverImage
+    boolean isActive
+  }
+
+  BRANCH_CONCEPT {
+    int branchId FK
+    string conceptId FK
+  }
+
+  CAMPAIGN {
+    string id PK
+    string title
+    string type
+    string badge
+    string summary
+    string details
+    string startDate
+    string endDate
+    string branchRule
+    boolean isFeatured
+    boolean isActive
   }
 
   FRAME {
@@ -84,14 +132,14 @@ erDiagram
     string name
     string layout
     string category
+    string serviceType
+    string edition
     string color
     string borderColor
     string textColor
     string overlayImage
     string customMetrics
     boolean isActive
-    datetime createdAt
-    datetime updatedAt
   }
 
   BOOKING {
@@ -102,14 +150,23 @@ erDiagram
     string customerEmail
     int branchId FK
     string branchName
+    string serviceType
     string packageType
     string bookingDate
     string timeSlot
     string status
     int totalAmount
     string notes
+  }
+
+  SHARE_SESSION {
+    string id PK
+    string photoPath
+    string videoPath
+    string frameName
+    string layout
+    datetime expiresAt
     datetime createdAt
-    datetime updatedAt
   }
 
   ADMIN_USER {
@@ -119,68 +176,22 @@ erDiagram
     string name
     string role
     string avatar
-    datetime createdAt
-    datetime updatedAt
   }
 ```
 
-> Ghi chú: `ADMIN_USER` đã có trong schema và seed nhưng hiện chưa được route backend nào truy vấn.
+---
+
+## 3. Luồng Photobooth & Chia sẻ QR bền vững
+
+1. **Pre-camera Setup:** Người dùng chọn `layout` (`1x4`, `2x2`, `1x1`, `6-cut`, `9-cut`), `frame`, `filter` (`Gốc`, `Film Warm`, `B&W Classic`, `Cool Winter`, `Vintage Red`), `countdown` và `Video Recap` ngay trước khi xin quyền camera WebRTC.
+2. **Capture & Export:** `usePhotoBooth` quản lý `isCameraActive`, `photosCountRef`, `URL.revokeObjectURL` khi chụp lại/unmount. `imageExport.ts` xuất JPEG tối thiểu cạnh dài `2400px` dùng chung `computeFrameSlots()` với preview.
+3. **QR Share:** `QRCodeModal` gọi `POST /api/share` → `shareStorage.ts` ghi file ảnh/video thật vào `server/uploads/shares/` + tạo bản ghi `ShareSession` trong SQLite (TTL `24h`). `/share/:id` gọi `GET /api/share/:id` và tải media qua `/api/share/:id/photo` & `/api/share/:id/video`. Startup + interval `30 phút` gọi `cleanupExpiredShares()`.
 
 ---
 
-## 3. Luồng Photobooth, Export & Chia sẻ QR
+## 4. Ranh giới bảo mật & cấu hình triển khai
 
-```mermaid
-sequenceDiagram
-  actor U as Nguoi dung
-  participant PB as PhotoBooth / usePhotoBooth
-  participant Cam as WebRTC MediaStream
-  participant Exp as imageExport.ts (Canvas 2D)
-  participant QR as QRCodeModal
-  participant API as Express /api/share
-  actor M as Dien thoai (/share/:id)
-
-  U->>PB: Bam "Chup Hinh Ngay"
-  PB->>Cam: getUserMedia({ video })
-  alt Tu choi / khong co camera
-    Cam-->>PB: DOMException
-    PB-->>U: Hien thi loi & nut Thu lai Camera
-  else Cap quyen thanh cong
-    Cam-->>PB: Stream ready
-    U->>PB: Chon layout, frame, countdown, Auto/Chup tay
-    PB->>PB: Chup 4 anh (hoac 1) + quay Video Recap (30fps)
-    PB->>PB: PROCESSING (2s) -> RESULT
-    U->>QR: Bam "Quet Ma QR Nhan Anh & Video"
-    QR->>Exp: exportFinalImage(frame, photos)
-    Exp-->>QR: High-res JPEG Data URL (max edge 2400px)
-    QR->>API: POST /api/share { photoData, videoData, frameName, layout }
-    API-->>QR: { shareId } (luu in-memory Map)
-    QR->>QR: Luu du phong localStorage & QRCode.toDataURL(shareUrl)
-    M->>API: GET /api/share/:id
-    API-->>M: { photoData, videoData, frameName, layout }
-    M-->>U: Tai anh JPG / video WebM
-  end
-```
-
----
-
-## 4. Đồng bộ trạng thái trong `AdminContext`
-
-`AdminContext` là kho dữ liệu trung tâm cho cả trang public (`/about`, `/frames`, photobooth) lẫn `/admin/*`:
-
-1. **Khởi tạo:** Nạp dữ liệu ban đầu từ `localStorage` (nếu có), sau đó merge với `FRAMES` (`src/features/photobooth/data/frames.ts`) qua `aliasMap` để giữ `overlayImage` đóng gói bởi Vite và `customMetrics`.
-2. **Đồng bộ backend khi mount:** Gọi song song `api.branches.getAll()`, `api.frames.getAll()`, `api.bookings.getAll()`. Nếu ít nhất một request thành công → bật cờ `isServerConnected = true`.
-3. **Cập nhật lạc quan (Optimistic Updates):** Các hàm `add*`, `update*`, `delete*` cập nhật React state trước rồi gọi API nền; lỗi mạng chỉ ghi `console.warn` và giữ state cục bộ.
-4. **Hạn chế hiện hữu cần lưu ý:**
-   - Khi xóa một frame built-in trên server, lần `refreshFromBackend()` kế tiếp sẽ tự chèn lại frame đó từ mảng `FRAMES`.
-   - Khi xóa một branch offline rồi reload, điều kiện `parsed.length >= BRANCHES.length` sẽ tự nạp lại đủ 35 chi nhánh gốc.
-   - `addBooking` không trả về `Booking` thật từ server nên `CustomerBookingModal` tự tạo mã tạm `BK-...`, lệch với mã `PAL-XXXX` lưu trong DB.
-   - Do API `/api/frames` chưa lưu file overlay nhị phân, ảnh của 40 frame mặc định vẫn phụ thuộc static import từ `src/assets/frames/`.
-
----
-
-## 5. Ranh giới bảo mật & triển khai
-
-- **Auth & RBAC:** Chưa triển khai server-side. `AdminRouteGuard` chỉ kiểm tra state trong `localStorage`.
-- **CORS & Body Limit:** `server/src/index.ts` đang dùng `cors({ origin: true, credentials: true })` và `express.json({ limit: "50mb" })` (để nhận Base64 video recap).
-- **Deploy frontend/backend tách rời:** `vercel.json` rewrite mọi đường dẫn về `/index.html`, và `src/services/api.ts` gọi đường dẫn tương đối `/api`. Khi deploy tách biệt cần thêm biến môi trường `VITE_API_URL` hoặc reverse proxy `/api`.
+- **Auth & RBAC:** `POST /api/auth/login` xác thực bằng `bcryptjs.compare`, ký JWT lưu trong `httpOnly` cookie (`SameSite=Lax`). Middleware `requireAuth` bảo vệ toàn bộ route ghi (`branches`, `concepts`, `campaigns`, `frames`, `bookings`), `GET /api/bookings` (chứa PII) và `POST /api/seed`.
+- **Booking công khai:** `POST /api/bookings` mở cho khách nhưng validate bằng **Zod v4**, kiểm tra tồn tại `branchId`, chặn `SELFBOOTH_120K` ở chi nhánh không hỗ trợ Selfbooth và tính giá `totalAmount` hoàn toàn phía server.
+- **CORS & Hardening:** `helmet`, `CORS_ORIGINS` allowlist, `express-rate-limit` (login, booking, share), limit JSON `2mb` (`32mb` riêng cho `POST /api/share`), `errorHandler` tập trung.
+- **Frontend/Backend tách rời:** Cấu hình qua `.env` (`VITE_API_URL`, `VITE_PUBLIC_SHARE_URL`) và `server/.env` (`JWT_SECRET`, `CORS_ORIGINS`, `ADMIN_SEED_USERNAME`, `ADMIN_SEED_PASSWORD`, `SHARE_TTL_HOURS`, `SHARE_UPLOAD_DIR`).

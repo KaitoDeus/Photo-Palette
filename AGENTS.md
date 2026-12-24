@@ -6,10 +6,11 @@ Tài liệu chỉ dẫn kỹ thuật chuẩn cho các AI coding agent làm việ
 
 ## 1. Nhận diện nhanh dự án
 
-- **Sản phẩm:** Photo Palette — ứng dụng photobooth Hàn Quốc trực tuyến + REST API + Admin CMS.
-- **Frontend:** React `19.2.4`, TypeScript `~5.8.2`, Vite `6.4.1`, React Router `v7.13.0`, Tailwind CSS qua Play CDN (`index.html`), `lucide-react`, `qrcode`.
-- **Backend (`server/`):** Node.js (`>= 20`), Express `4.21.2`, TypeScript `5.7.3` (strict, `NodeNext`), Prisma ORM `6.19.3` (khai báo `^6.4.1`), SQLite (`server/prisma/dev.db`).
-- **Ngôn ngữ giao diện:** Tiếng Việt (trừ tên frame tiếng Anh và tên danh mục `VALENTINE`, `TET HOLIDAY`, `BIRTHDAY`, `8/3`, `LOVE`, `GENERAL`).
+- **Sản phẩm:** Photo Palette Season 2 — ứng dụng photobooth & selfbooth Hàn Quốc trực tuyến + REST API (cookie auth) + Admin CMS.
+- **Frontend:** React `19.2.4`, TypeScript `~5.8.2`, Vite `6.4.1`, React Router `v7.13.0`, Tailwind CSS v4 (`@tailwindcss/vite`, `@theme` trong `src/index.css`), `lucide-react`, `qrcode`.
+- **Backend (`server/`):** Node.js (`>= 20`), Express `4.21.2`, TypeScript `5.7.3` (strict, `NodeNext`), Prisma ORM `6.19.3` (khai báo `^6.4.1`), SQLite (`server/prisma/dev.db`), `bcryptjs`, `jsonwebtoken`, `cookie-parser`, `zod` v4, `helmet`, `express-rate-limit`.
+- **Kiểm thử:** Vitest `v3` + React Testing Library (`npm test`) và Supertest (`npm run server:test`).
+- **Ngôn ngữ giao diện:** Tiếng Việt (trừ tên frame tiếng Anh, nhãn tag mono ngắn và danh mục `VALENTINE`, `TET HOLIDAY`, `CHRISTMAS`, `BIRTHDAY`, `8/3`, `LOVE`, `GENERAL`).
 - **Hệ điều hành dev thường gặp:** Windows PowerShell 5.1 (không dùng `&&`/`||` hoặc cờ POSIX khi chạy lệnh PowerShell).
 
 ---
@@ -46,12 +47,12 @@ npm run dev:full
 npm run lint
 npm run build
 npm run server:build
+npm test
+npm run server:test
 
 # Format frontend
 npm run format
 ```
-
-> Lưu ý: Hiện chưa có test runner (Vitest/Jest/Playwright). Không tự bịa lệnh `npm test` khi báo cáo.
 
 ---
 
@@ -59,13 +60,14 @@ npm run format
 
 | Khu vực | File trọng tâm | Ràng buộc cần giữ |
 | :--- | :--- | :--- |
-| Routing & Layout | `src/App.tsx`, `src/components/layout/` | `/share/:id` phải nằm **ngoài** `UserLayout` để không bị `DisclaimerModal` chặn khi quét QR trên điện thoại. |
-| Global State & Sync | `src/features/admin/context/AdminContext.tsx` | Là nguồn state chung cho **cả trang public** (`/about`, `/frames`, photobooth) và `/admin/*`. Key `localStorage`: `photo_palette_admin_auth`, `photo_palette_admin_frames`, `photo_palette_admin_branches`, `photo_palette_admin_bookings`. |
-| API Client | `src/services/api.ts` | Mọi request REST đi qua `api.*` với `API_BASE_URL = "/api"` (Vite proxy sang `:5000`). |
-| Photobooth Engine | `src/features/photobooth/hooks/usePhotoBooth.ts`, `utils/imageExport.ts` | `STRIP_1X4` dùng tỷ lệ `4:3` (`1600x1200`), `PORTRAIT_2X2` và `PORTRAIT_1X1` dùng `1:1` (`1500x1500`). Scale export tối thiểu cạnh dài `2400px`. |
-| Dữ liệu Frame | `src/features/photobooth/data/frames.ts`, `server/src/seed.ts` | 40 frame hiện tại (20 cặp `1x4`/`2x2`). Khi thêm/đổi/xóa frame phải đồng bộ **cả 2 file** và đảm bảo `customMetrics.imageSlots` khớp ảnh `.webp` trong `src/assets/frames/`. Không đổi tùy tiện `id` cũ vì `AdminContext` đang giữ `aliasMap`. |
-| Dữ liệu Chi nhánh | `src/data/branches.ts`, `server/src/seed.ts`, `src/features/admin/data/defaultBookings.ts` | 35 chi nhánh (ID `1`–`35`). Khi sửa phải đồng bộ `branches.ts` và `seed.ts`; giữ khớp `branchId` với `branchName`. |
-| Backend Routes | `server/src/index.ts`, `server/src/routes/*.ts` | ESM NodeNext — mọi import nội bộ TS **bắt buộc** dùng đuôi `.js` (ví dụ `import { prisma } from "../prisma.js"`). |
+| Routing & Layout | `src/App.tsx`, `src/components/layout/`, `src/index.tsx` | `/share/:id` nằm **ngoài** `UserLayout` để không bị `DisclaimerModal` chặn trên điện thoại. **Bắt buộc** giữ `import "./index.css";` trong `src/index.tsx` để Vite nạp Tailwind v4. |
+| Auth & Global State | `src/features/admin/context/AuthContext.tsx`, `AdminContext.tsx` | `AuthProvider` quản lý phiên JWT `httpOnly` cookie qua `/api/auth/*`. `AdminContext` đồng bộ `branches`, `frames`, `concepts`, `campaigns` (chỉ gọi `/api/bookings` khi đã đăng nhập). |
+| API Client | `src/services/api.ts` | Mọi request REST đi qua `api.*` với `VITE_API_URL || "/api"` và `credentials: "include"`. |
+| Photobooth Engine | `src/features/photobooth/hooks/usePhotoBooth.ts`, `filters.ts`, `utils/imageExport.ts` | Hỗ trợ **5 layout** (`1x4`, `2x2`, `1x1`, `6-cut`, `9-cut`) và **5 filter màu**. Scale export tối thiểu cạnh dài `2400px`. Cho phép thiết lập trước khi bật camera. |
+| Dữ liệu Frame | `src/features/photobooth/data/frames.ts`, `server/src/seed.ts` | **45 frame** (40 webp cũ + 5 SVG Season 2). Khi thêm/đổi/xóa frame phải đồng bộ cả 2 file. Không đổi tùy tiện `id` cũ vì `AdminContext` giữ `aliasMap`. |
+| Dữ liệu Chi nhánh, Concept & Chiến dịch | `src/data/branches.ts`, `src/data/season2Defaults.ts`, `server/src/seed.ts`, `src/features/admin/data/defaultBookings.ts` | **37 chi nhánh** (ID `1`–`37`, #36/#37 `"Đang cập nhật địa chỉ"`), **18 concept** phòng chụp (`RoomConcept` N–N `Branch`), **5 chiến dịch** (`Campaign`). Giữ khớp `branchId` với `branchName`. |
+| QR Share Storage | `server/src/services/shareStorage.ts`, `server/src/routes/shares.ts` | Lưu file thật tại `server/uploads/shares/` + bảng SQLite `ShareSession` (TTL 24h, gitignored). |
+| Backend Routes | `server/src/app.ts`, `server/src/index.ts`, `server/src/routes/*.ts` | ESM NodeNext — mọi import nội bộ TS **bắt buộc** dùng đuôi `.js`. Export `createApp()` từ `app.ts` cho Supertest. |
 | Prisma Schema | `server/prisma/schema.prisma`, `server/src/prisma.ts` | Dự án dùng **Prisma 6** (`new PrismaClient()`), **không** dùng cú pháp Prisma 7/8 adapter/config trừ khi người dùng yêu cầu nâng cấp major. |
 
 ---
@@ -95,8 +97,10 @@ Luôn đọc `SKILL.md` của skill liên quan trước khi thực hiện tác v
 - **Không** chạy script từ các skill bên ngoài chưa kiểm duyệt (`skills.sh` đang có cảnh báo supply-chain *"LeaderboardCoup"* 12/2026); chỉ cài từ repository chính thức và đọc qua file trước.
 - **Không** áp dụng cú pháp **Prisma 7/8** (`prisma.config.ts`, `@prisma/adapter-pg`, `../generated/client`) vào dự án Prisma 6 này.
 - **Không** commit `server/.env`, `server/prisma/dev.db`, `node_modules/`, `dist/`, hoặc dữ liệu ảnh cá nhân của người dùng.
-- **Không** khẳng định xác thực admin hiện tại là an toàn: auth đang ở client-side và backend ghi dữ liệu chưa có middleware bảo vệ. Khi sửa tính năng liên quan dữ liệu nhạy cảm, luôn giữ rõ giả định này hoặc triển khai auth backend thật theo `auth-implementation-patterns`.
-- **Không** tự sửa `package.json` gốc để xóa `sharp`/`jimp` hoặc chạy `npm audit fix --force` nếu chưa được yêu cầu và chưa kiểm tra ảnh hưởng.
+- **Không** tự chạy `npm audit fix --force` hoặc nâng major Prisma khi chưa được yêu cầu và chưa kiểm tra ảnh hưởng.
+- **Không** commit `server/.env`, `server/prisma/dev.db`, `server/uploads/`, `node_modules/`, `dist/`, hoặc dữ liệu ảnh cá nhân của người dùng.
+- **Không** lưu mật khẩu Admin cứng ở frontend hoặc bỏ middleware `requireAuth` khỏi các route ghi dữ liệu, `GET /api/bookings` và `POST /api/seed`.
+- **Không** xóa `import "./index.css";` khỏi `src/index.tsx`.
 - **Không** sửa/đổi tên `id` của frame hoặc chi nhánh đang seed nếu chưa cập nhật đồng bộ `aliasMap` và dữ liệu booking.
 - **Không** bỏ qua kiểm chứng bằng browser khi thay đổi giao diện/route; ghi rõ nếu môi trường không có camera (vì `usePhotoBooth` sẽ dừng ở trạng thái `permissionDenied`).
 
@@ -106,6 +110,6 @@ Luôn đọc `SKILL.md` của skill liên quan trước khi thực hiện tác v
 
 1. Đọc đúng file nguồn liên quan, giữ thay đổi tối thiểu đúng phạm vi yêu cầu.
 2. Kiểm tra đồng bộ giữa frontend (`src/`) và backend seed (`server/src/seed.ts`) nếu đụng đến frame, branch hoặc booking schema.
-3. Chạy `npm run lint`, `npm run build` (nếu sửa `src/`) và `npm run server:build` (nếu sửa `server/`).
+3. Chạy `npm run lint`, `npm run build`, `npm test` (nếu sửa `src/`) và `npm run server:build`, `npm run server:test` (nếu sửa `server/`).
 4. Kiểm tra thủ công/browser đối với route UI bị ảnh hưởng (desktop, laptop ~1015px nếu sửa sidebar/filter, mobile `390px`).
 5. Báo cáo trung thực kết quả lệnh chạy, console error còn tồn tại và file đã sửa.

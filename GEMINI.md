@@ -29,10 +29,10 @@ Workspace này có thư mục `.agents/` được ưu tiên **cao hơn** cấu h
   - Không đọc hàng loạt ảnh `.png`/`.webp` trong phiên context dài (`>150k` tokens); nếu cần audit thị giác nhiều trang/screenshot, ủy quyền cho subagent và trả về báo cáo text.
 - **Kiểm tra bằng `/browser` (Browser Subagent):**
   - Khi cần duyệt web app local, khởi động `npm run dev:full` dạng daemon trước rồi giao URL `http://localhost:5173` cho browser subagent (không probe port trước bằng `curl`/`netstat`).
-  - Trong môi trường headless/không có camera, bấm **"Chụp Hình Ngay"** ở `#photobooth` sẽ đi vào trạng thái `permissionDenied` (`Không thể truy cập camera. Vui lòng cấp quyền để tiếp tục.`) — ghi nhận là giới hạn thiết bị, không phải crash.
-  - Để vào `/admin/*` khi kiểm thử đọc (read-only), dùng nút demo 1-click trên `/admin/login` và **không** submit tạo/sửa/xóa hoặc bấm **Khôi Phục Gốc** vào database thật nếu người dùng không yêu cầu.
+  - Trong môi trường headless/không có camera, vào `#photobooth` bấm **"Bắt đầu thiết lập"** sẽ mở được màn chọn layout/khung/filter; chỉ khi bấm **"Bật camera"** mới đi vào thông báo không thể truy cập camera trên thiết bị này.
+  - Để kiểm thử giao diện `/admin/*` khi không cấu hình `VITE_ENABLE_DEMO_LOGIN="true"`, đăng nhập bằng tài khoản cục bộ trong `server/.env` và **không** submit tạo/sửa/xóa hoặc bấm **Khôi Phục Gốc** vào database thật nếu người dùng không yêu cầu.
   - Khi truy cập lần đầu các trang trong `UserLayout`, `DisclaimerModal` sẽ chặn cho tới khi tick đồng ý.
-  - Nếu gặp `HTTP 402` từ `https://grainy-gradients.vercel.app/noise.svg`, đó là lỗi đã biết trên `Background3D.tsx` (theo dõi ở [docs/ROADMAP.md](docs/ROADMAP.md)).
+  - Bản Season 2 đã gỡ `Background3D.tsx` (`noise.svg` `HTTP 402` không còn tồn tại). Trang `/about` có thể hiển thị `"Đang tải bản đồ..."` khi sandbox trình duyệt chặn iframe `maps.google.com` (nút mở link **Google Maps** ngoài vẫn hoạt động); riêng #36/#37 `"Đang cập nhật địa chỉ"` hiển thị placeholder cục bộ.
 - **Tài liệu liên quan:** [README.md](README.md) · [docs/SRS.md](docs/SRS.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/HISTORY.md](docs/HISTORY.md) · [docs/PROCESS.md](docs/PROCESS.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Ngôn ngữ phản hồi:** Mặc định trả lời bằng tiếng Việt rõ ràng, súc tích, giữ nguyên tên định danh/code/đường dẫn file dạng link clickable.
 
