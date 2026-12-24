@@ -2,7 +2,7 @@ import React from "react";
 import { ArrowRight } from "lucide-react";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "glass";
+  variant?: "primary" | "secondary" | "outline" | "frost" | "ghost";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   withIcon?: boolean;
@@ -18,37 +18,33 @@ const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    "inline-flex items-center justify-center rounded-full font-bold transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95";
+    "inline-flex items-center justify-center rounded-lg font-medium transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] cursor-pointer";
 
   const variants = {
-    primary:
-      "bg-brand-500 hover:bg-brand-600 text-white shadow-[0_10px_20px_-5px_rgba(244,114,120,0.3)] hover:shadow-[0_15px_25px_-5px_rgba(244,114,120,0.4)] hover:-translate-y-0.5 focus:ring-brand-400 border border-transparent",
+    primary: "bg-accent hover:bg-accent-hover text-white border border-transparent",
     secondary:
-      "bg-white hover:bg-slate-50 text-slate-800 shadow-md border border-slate-100 hover:border-brand-200 focus:ring-brand-200 hover:-translate-y-0.5",
+      "bg-surface hover:bg-subtle text-ink border border-rule",
     outline:
-      "bg-transparent border-2 border-brand-500 text-brand-600 hover:bg-brand-50 focus:ring-brand-500",
-    glass:
-      "bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 focus:ring-white",
+      "bg-transparent border border-accent text-accent hover:bg-accent-soft",
+    frost:
+      "bg-frost hover:bg-frost-border/50 text-frost-ink border border-frost-border",
+    ghost: "bg-transparent hover:bg-subtle text-muted hover:text-ink border border-transparent",
   };
 
   const sizes = {
-    sm: "px-4 py-2 text-xs",
-    md: "px-6 py-3.5 text-sm",
-    lg: "px-10 py-5 text-lg",
+    sm: "px-3.5 py-2 text-xs gap-1.5",
+    md: "px-5 py-2.5 text-sm gap-2",
+    lg: "px-7 py-3.5 text-sm gap-2",
   };
-
-  const widthStyles = fullWidth ? "w-full" : "w-auto";
 
   return (
     <button
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${widthStyles} ${className}`}
+      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...props}
     >
-      <span className="relative z-10 flex items-center">
+      <span className="inline-flex items-center justify-center gap-2">
         {children}
-        {withIcon && (
-          <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-        )}
+        {withIcon && <ArrowRight size={16} />}
       </span>
     </button>
   );

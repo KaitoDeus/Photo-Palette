@@ -1,6 +1,13 @@
-import React, { useState, useEffect } from "react";
-import { Home, Info, Image, Grid, Phone, Camera } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import {
+  Camera,
+  Grid2x2,
+  Home,
+  MapPin,
+  Phone,
+  Ticket,
+} from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../common/Button";
 
 const Navbar: React.FC = () => {
@@ -11,86 +18,36 @@ const Navbar: React.FC = () => {
 
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      
-      if (currentScrollY > lastScrollY && currentScrollY > 50) {
-        // Scrolling down & past 50px
-        setIsVisible(false);
-      } else {
-        // Scrolling up
-        setIsVisible(true);
-      }
-      
-      setLastScrollY(currentScrollY);
+      const current = window.scrollY;
+      setIsVisible(!(current > lastScrollY && current > 64));
+      setLastScrollY(current);
     };
-
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, [lastScrollY]);
 
-  const navLinks = [
-    { name: "Trang chủ", path: "/", type: "page", icon: <Home size={24} /> },
-    {
-      name: "Giới thiệu",
-      path: "/about",
-      type: "page",
-      icon: <Info size={24} />,
-    },
-    {
-      name: "Bộ sưu tập",
-      path: "/gallery",
-      type: "page",
-      icon: <Image size={24} />,
-    },
-    {
-      name: "Kho Frame",
-      path: "/frames",
-      type: "page",
-      icon: <Grid size={24} />,
-    },
-    {
-      name: "Liên hệ",
-      path: "/contact",
-      type: "page",
-      icon: <Phone size={24} />,
-    },
+  const desktopLinks = [
+    { name: "Trang chủ", path: "/" },
+    { name: "Chi nhánh", path: "/about" },
+    { name: "Kho Frame", path: "/frames" },
+    { name: "Ưu đãi", path: "/campaigns" },
+    { name: "Bộ sưu tập", path: "/gallery" },
+    { name: "Liên hệ", path: "/contact" },
   ];
 
-  const handleNavigation = (link: {
-    name: string;
-    path: string;
-    type: string;
-    id?: string;
-  }) => {
-    if (link.type === "page") {
-      navigate(link.path);
-      window.scrollTo(0, 0);
-    } else if (link.type === "scroll" && link.id) {
-      if (location.pathname === "/") {
-        const element = document.getElementById(link.id);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth" });
-        }
-      } else {
-        navigate(`/#${link.id}`);
-      }
-    }
-  };
+  const mobileLinks = [
+    { name: "Trang chủ", path: "/", icon: <Home size={20} strokeWidth={1.6} /> },
+    { name: "Studio", path: "/about", icon: <MapPin size={20} strokeWidth={1.6} /> },
+    { name: "Frame", path: "/frames", icon: <Grid2x2 size={20} strokeWidth={1.6} /> },
+    { name: "Ưu đãi", path: "/campaigns", icon: <Ticket size={20} strokeWidth={1.6} /> },
+    { name: "Liên hệ", path: "/contact", icon: <Phone size={20} strokeWidth={1.6} /> },
+  ];
 
-  const handleLogoClick = () => {
+  const handleOpenBooth = () => {
     if (location.pathname === "/") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      navigate("/");
-    }
-  };
-
-  const handleBooking = () => {
-    if (location.pathname === "/") {
-      const element = document.getElementById("photobooth");
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth" });
-      }
+      document
+        .getElementById("photobooth")
+        ?.scrollIntoView({ behavior: "smooth" });
     } else {
       navigate("/#photobooth");
     }
@@ -98,103 +55,84 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      {/* Desktop Left Sidebar Navigation */}
-      <nav className="hidden md:flex fixed top-0 left-0 h-screen bg-brand-50 z-50 border-r border-brand-100 flex-col group/nav overflow-x-hidden w-20 hover:w-72 transition-all duration-300">
-        {/* Logo Header */}
-        <div className="p-6 md:px-5 group-hover/nav:p-6 flex items-center justify-between border-b border-slate-50 shrink-0">
-          <div
-            className="flex items-center gap-3 cursor-pointer shrink-0"
-            onClick={handleLogoClick}
+      {/* Desktop Top Editorial Navigation Bar (never overlaps content at 1015px+) */}
+      <header className="hidden md:block fixed top-0 inset-x-0 z-50 h-16 bg-surface/95 backdrop-blur-sm border-b border-rule">
+        <div className="max-w-7xl mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-3">
+          <Link
+            to="/"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="flex items-center gap-2.5 shrink-0"
           >
-            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-md shrink-0 border border-slate-100">
-              <img
-                src="/logo.jpeg"
-                alt="Logo"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <span className="font-bold text-xl text-slate-800 tracking-tight whitespace-nowrap overflow-hidden w-0 opacity-0 group-hover/nav:w-auto group-hover/nav:opacity-100 group-hover/nav:ml-1 transition-all duration-300">
-              Palette
+            <img
+              src="/logo.jpeg"
+              alt="Photo Palette"
+              className="w-8 h-8 rounded-md object-cover border border-rule"
+            />
+            <span className="flex items-baseline gap-2">
+              <span className="font-semibold text-[15px] text-ink tracking-tight whitespace-nowrap">
+                Photo Palette
+              </span>
+              <span className="hidden lg:inline text-xs font-medium text-accent whitespace-nowrap">
+                Season 2
+              </span>
             </span>
+          </Link>
+
+          <nav
+            aria-label="Điều hướng chính"
+            className="flex items-center gap-0.5 lg:gap-1.5"
+          >
+            {desktopLinks.map((link) => {
+              const active = location.pathname === link.path;
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={() => window.scrollTo(0, 0)}
+                  className={`px-2 lg:px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-[color,background-color] duration-150 ${
+                    active
+                      ? "bg-accent-soft text-accent"
+                      : "text-muted hover:text-ink hover:bg-subtle"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="shrink-0 flex items-center">
+            <Button size="sm" onClick={handleOpenBooth}>
+              <Camera size={15} strokeWidth={1.75} />
+              <span className="whitespace-nowrap">Chụp online</span>
+            </Button>
           </div>
         </div>
-
-        {/* Navigation Links */}
-        <div className="flex-1 flex flex-col gap-2 p-4 md:px-3 group-hover/nav:p-4 overflow-y-auto overflow-x-hidden">
-          {navLinks.map((link) => (
-            <button
-              key={link.name}
-              onClick={() => handleNavigation(link)}
-              className={`flex items-center p-3 rounded-xl transition-colors duration-200 group text-left ${
-                location.pathname === link.path
-                  ? "bg-brand-50 text-brand-600"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-brand-500"
-              }`}
-              title={link.name}
-            >
-              <div
-                className={`shrink-0 transition-colors duration-200 mx-auto group-hover/nav:mx-0 ${
-                  location.pathname === link.path
-                    ? "text-brand-600"
-                    : "text-slate-400 group-hover:text-brand-500"
-                }`}
-              >
-                {link.icon}
-              </div>
-
-              <span className="font-medium text-lg whitespace-nowrap overflow-hidden w-0 opacity-0 group-hover/nav:w-auto group-hover/nav:opacity-100 group-hover/nav:ml-4 transition-all duration-300">
-                {link.name}
-              </span>
-
-              {location.pathname === link.path && (
-                <div className="ml-auto w-2 h-2 rounded-full bg-brand-500 shrink-0 opacity-0 group-hover/nav:opacity-100 transition-opacity duration-300" />
-              )}
-            </button>
-          ))}
-        </div>
-
-        {/* Booking Button */}
-        <div className="p-4 md:px-3 group-hover/nav:p-4 border-t border-slate-100 mt-auto shrink-0">
-          <Button
-            onClick={handleBooking}
-            fullWidth={true}
-            className="flex items-center justify-center px-0 group-hover/nav:px-6 transition-all duration-300 rounded-xl shadow-md border-b-2 border-brand-600 active:border-b-0 active:translate-y-[2px]"
-          >
-            <div className="shrink-0">
-              <Camera size={20} />
-            </div>
-            <span className="whitespace-nowrap overflow-hidden w-0 opacity-0 group-hover/nav:w-auto group-hover/nav:opacity-100 group-hover/nav:ml-2 transition-all duration-300">
-              Chụp Thử Ngay
-            </span>
-          </Button>
-        </div>
-      </nav>
+      </header>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav 
-        className={`md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-50 flex justify-around items-center h-16 px-2 pb-[env(safe-area-inset-bottom)] transition-transform duration-300 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] ${
+      <nav
+        aria-label="Điều hướng di động"
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-surface/95 backdrop-blur-sm border-t border-rule flex justify-around items-center px-1 pb-[env(safe-area-inset-bottom)] transition-transform duration-200 ${
           isVisible ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        {navLinks.map((link) => {
+        {mobileLinks.map((link) => {
           const isActive = location.pathname === link.path;
           return (
-            <button
-              key={link.name}
-              onClick={() => handleNavigation(link)}
-              className={`flex flex-col items-center justify-center w-16 h-full ${
-                isActive ? "text-brand-600" : "text-slate-400"
+            <Link
+              key={link.path}
+              to={link.path}
+              onClick={() => window.scrollTo(0, 0)}
+              className={`flex flex-col items-center justify-center w-16 h-full gap-0.5 transition-colors ${
+                isActive ? "text-accent" : "text-meta hover:text-ink"
               }`}
             >
-              <div className="mb-0.5">
-                {React.cloneElement(link.icon as React.ReactElement, {
-                  size: 24,
-                })}
-              </div>
-              <span className="text-[9px] sm:text-[10px] font-medium tracking-wide whitespace-nowrap truncate w-full text-center px-1">
+              {link.icon}
+              <span className="text-[11px] font-medium leading-none whitespace-nowrap">
                 {link.name}
               </span>
-            </button>
+            </Link>
           );
         })}
       </nav>
