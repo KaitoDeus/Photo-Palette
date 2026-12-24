@@ -1,6 +1,13 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { BoothStep, LayoutType, CountdownDuration, Frame } from "../types";
-import { LAYOUTS } from "../constants";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BoothStep,
+  CountdownDuration,
+  FilterPresetId,
+  Frame,
+  LayoutType,
+} from "../types";
+import { getLayoutConfig, LAYOUT_TO_FRAME } from "../constants";
+import { getFilterPreset } from "../filters";
 import { FRAMES } from "../data/frames";
 import { useAdmin } from "../../admin/context/AdminContext";
 
@@ -8,44 +15,18 @@ export const usePhotoBooth = () => {
   const { frames } = useAdmin();
   const [step, setStep] = useState<BoothStep>("INTRO");
   const [selectedLayout, setSelectedLayout] = useState<LayoutType>("STRIP_1X4");
-  const [selectedFrame, setSelectedFrame] = useState<Frame>(() => frames[0] || FRAMES[0]);
+  const [selectedFrame, setSelectedFrame] = useState<Frame>(
+    () => frames[0] || FRAMES[0],
+  );
+  const [selectedFilter, setSelectedFilter] =
+    useState<FilterPresetId>("original");
   const [photos, setPhotos] = useState<string[]>([]);
   const [countDownDuration, setCountDownDuration] =
     useState<CountdownDuration>(3);
   const [countDown, setCountDown] = useState<number | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
-
-  const handleSelectLayout = useCallback((layout: LayoutType) => {
-    setSelectedLayout(layout);
-
-    // Determine the corresponding layout string in Frame
-    let frameLayoutStr = "";
-    if (layout === "STRIP_1X4") frameLayoutStr = "1x4";
-    else if (layout === "PORTRAIT_2X2") frameLayoutStr = "2x2";
-    else if (layout === "PORTRAIT_1X1") frameLayoutStr = "1x1";
-
-    // Find the first frame matching the new layout
-    const matchingFrame = frames.find((f) => f.layout === frameLayoutStr) || FRAMES.find((f) => f.layout === frameLayoutStr);
-
-    // If a match is found, update the selected frame
-    if (matchingFrame) {
-      setSelectedFrame(matchingFrame);
-    } else {
-      // Create a fallback frame if no matching frame found
-      setSelectedFrame({
-        id: `fallback-${frameLayoutStr}`,
-        name: "Basic Frame",
-        layout: frameLayoutStr as Frame["layout"],
-        category: "BASIC",
-        color: "bg-white",
-        borderColor: "border-slate-200",
-        textColor: "text-slate-800",
-      });
-    }
-  }, [frames]);
-
+  const [isCameraActive, setIsCameraActive] = useState(false);
   const [lastPhoto, setLastPhoto] = useState<string | null>(null);
-
   const [isMirrored, setIsMirrored] = useState(true);
   const [isRecapEnabled, setIsRecapEnabled] = useState(true);
   const [recapVideoUrl, setRecapVideoUrl] = useState<string | null>(null);
@@ -55,40 +36,98 @@ export const usePhotoBooth = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
-
   const animationFrameRef = useRef<number | null>(null);
   const isAutoCapturingRef = useRef<boolean>(false);
+  const photosCountRef = useRef<number>(0);
+  const recapUrlRef = useRef<string | null>(null);
+
+  const revokeRecapUrl = useCallback(() => {
+    if (recapUrlRef.current) {
+      URL.revokeObjectURL(recapUrlRef.current);
+      recapUrlRef.current = null;
+    }
+    setRecapVideoUrl(null);
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraActive(false);
+  }, []);
+
+  const stopRecorder = useCallback(() => {
+    if (
+      mediaRecorderRef.current &&
+      mediaRecorderRef.current.state !== "inactive"
+    ) {
+      mediaRecorderRef.current.stop();
+    }
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-      }
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      stopRecorder();
+      stopCamera();
+      revokeRecapUrl();
     };
-  }, []);
+  }, [stopRecorder, stopCamera, revokeRecapUrl]);
 
-  // Re-attach stream to video element when step changes or component remounts
+  // Attach active camera stream whenever the <video> element mounts or switches
   useEffect(() => {
     if (
+      isCameraActive &&
       streamRef.current &&
       videoRef.current &&
       videoRef.current.srcObject !== streamRef.current
     ) {
       videoRef.current.srcObject = streamRef.current;
     }
-  }); // Run on every render to ensure video gets re-attached if view switches (Desktop/Mobile)
+  }, [isCameraActive, step]);
 
-  const startCamera = async () => {
+  const handleSelectLayout = useCallback(
+    (layout: LayoutType) => {
+      setSelectedLayout(layout);
+      const frameLayoutStr = LAYOUT_TO_FRAME[layout];
+      const matchingFrame =
+        frames.find((f) => f.layout === frameLayoutStr) ||
+        FRAMES.find((f) => f.layout === frameLayoutStr);
+
+      if (matchingFrame) {
+        setSelectedFrame(matchingFrame);
+      } else {
+        setSelectedFrame({
+          id: `fallback-${frameLayoutStr}`,
+          name: "Photo Palette Basic",
+          layout: frameLayoutStr,
+          category: "GENERAL",
+          serviceType: "PHOTOBOOTH",
+          color: "bg-white",
+          borderColor: "border-rule",
+          textColor: "text-ink",
+        });
+      }
+    },
+    [frames],
+  );
+
+  const startCamera = useCallback(async () => {
     try {
+      const cfg = getLayoutConfig(selectedLayout);
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: "user",
           width: { min: 640, ideal: 1280 },
           height: { min: 480, ideal: 720 },
-          aspectRatio: { ideal: 1.333333 },
+          aspectRatio: { ideal: cfg.targetWidth / cfg.targetHeight },
         },
         audio: false,
       });
@@ -98,291 +137,176 @@ export const usePhotoBooth = () => {
         videoRef.current.srcObject = stream;
       }
       setPermissionDenied(false);
+      setIsCameraActive(true);
+      return true;
     } catch (err) {
       console.error("Camera error:", err);
       setPermissionDenied(true);
+      setIsCameraActive(false);
+      return false;
     }
-  };
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-  };
-
-  const getTargetDimensions = useCallback(() => {
-    let targetWidth, targetHeight;
-    if (selectedLayout === "STRIP_1X4") {
-      targetWidth = 1600;
-      targetHeight = 1200; // 4:3 Landscape
-    } else if (
-      selectedLayout === "PORTRAIT_2X2" ||
-      selectedLayout === "PORTRAIT_1X1"
-    ) {
-      targetWidth = 1500;
-      targetHeight = 1500; // 1:1 Square
-    } else {
-      targetWidth = 1200;
-      targetHeight = 1600; // 3:4 Portrait
-    }
-    return {
-      targetWidth,
-      targetHeight,
-      targetRatio: targetWidth / targetHeight,
-    };
   }, [selectedLayout]);
 
-  const capturePhoto = useCallback(() => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
+  const drawCoverFrame = useCallback(
+    (
+      ctx: CanvasRenderingContext2D,
+      video: HTMLVideoElement,
+      targetWidth: number,
+      targetHeight: number,
+      cssFilter: string,
+    ) => {
+      const videoRatio = video.videoWidth / video.videoHeight;
+      const targetRatio = targetWidth / targetHeight;
+      let sw: number;
+      let sh: number;
+      let sx: number;
+      let sy: number;
 
-      if (
-        video.readyState < 2 ||
-        video.videoWidth === 0 ||
-        video.videoHeight === 0
-      ) {
-        return null;
+      if (videoRatio > targetRatio) {
+        sh = video.videoHeight;
+        sw = sh * targetRatio;
+        sx = (video.videoWidth - sw) / 2;
+        sy = 0;
+      } else {
+        sw = video.videoWidth;
+        sh = sw / targetRatio;
+        sx = 0;
+        sy = (video.videoHeight - sh) / 2;
       }
 
-      const { targetWidth, targetHeight, targetRatio } = getTargetDimensions();
+      ctx.save();
+      if (isMirrored) {
+        ctx.translate(targetWidth, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.filter = cssFilter;
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
+      ctx.restore();
+    },
+    [isMirrored],
+  );
 
+  const capturePhoto = useCallback(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return null;
+    if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+      return null;
+    }
+
+    const { targetWidth, targetHeight } = getLayoutConfig(selectedLayout);
+    const filterCss = getFilterPreset(selectedFilter).cssFilter;
+
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return null;
+
+    drawCoverFrame(ctx, video, targetWidth, targetHeight, filterCss);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    photosCountRef.current += 1;
+    setPhotos((prev) => [...prev, dataUrl]);
+    return dataUrl;
+  }, [selectedLayout, selectedFilter, drawCoverFrame]);
+
+  const startRecorder = useCallback(() => {
+    if (!isRecapEnabled || typeof MediaRecorder === "undefined") return;
+    try {
+      const { targetWidth, targetHeight } = getLayoutConfig(selectedLayout);
+      const filterCss = getFilterPreset(selectedFilter).cssFilter;
+      const canvas = document.createElement("canvas");
       canvas.width = targetWidth;
       canvas.height = targetHeight;
-      const ctx = canvas.getContext("2d", { alpha: false });
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-      if (ctx) {
-        const videoWidth = video.videoWidth;
-        const videoHeight = video.videoHeight;
-        const videoRatio = videoWidth / videoHeight;
-
-        let sw, sh, sx, sy;
-
-        // "Object-fit: cover" logic for the canvas capture
-        if (videoRatio > targetRatio) {
-          // Video is proportionaly wider than target ratio
-          sh = videoHeight;
-          sw = sh * targetRatio;
-          sx = (videoWidth - sw) / 2;
-          sy = 0;
-        } else {
-          // Video is proportionally narrower than target ratio
-          sw = videoWidth;
-          sh = sw / targetRatio;
-          sx = 0;
-          sy = (videoHeight - sh) / 2;
+      const draw = () => {
+        const video = videoRef.current;
+        if (video && video.readyState >= 2) {
+          drawCoverFrame(ctx, video, targetWidth, targetHeight, filterCss);
         }
+        animationFrameRef.current = requestAnimationFrame(draw);
+      };
+      draw();
 
-        ctx.save();
-        // If mirrored, flip the canvas globally
-        if (isMirrored) {
-          ctx.translate(targetWidth, 0);
-          ctx.scale(-1, 1);
-        }
-
-        // Apply clean processing
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.filter = "contrast(1.08) brightness(1.04) saturate(1.1)";
-
-        // Draw the cropped portion of the video to the full canvas
-        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
-        ctx.restore();
-
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
-
-        // Update state
-        setPhotos((prev) => [...prev, dataUrl]);
-        return dataUrl;
+      const stream = canvas.captureStream(30);
+      recordedChunksRef.current = [];
+      let mimeType = "video/webm";
+      if (MediaRecorder.isTypeSupported("video/webm;codecs=vp9")) {
+        mimeType = "video/webm;codecs=vp9";
+      } else if (MediaRecorder.isTypeSupported("video/webm")) {
+        mimeType = "video/webm";
+      } else if (MediaRecorder.isTypeSupported("video/mp4")) {
+        mimeType = "video/mp4";
       }
-    }
-    return null;
-  }, [isMirrored, getTargetDimensions]);
 
-  const startRecorder = () => {
-    if (isRecapEnabled) {
-      try {
-        const { targetWidth, targetHeight } = getTargetDimensions();
-        const canvas = document.createElement("canvas");
-        // Use target dimensions for the recap video as well
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-        const ctx = canvas.getContext("2d");
-
-        if (!ctx) return;
-
-        // Draw loop to capture mirrored/processed frames
-        const draw = () => {
-          const video = videoRef.current;
-          if (video && video.readyState >= 2) {
-            // Update canvas size to match video if needed (once or dynamic)
-            if (
-              canvas.width !== targetWidth ||
-              canvas.height !== targetHeight
-            ) {
-              canvas.width = targetWidth;
-              canvas.height = targetHeight;
-            }
-
-            const videoWidth = video.videoWidth;
-            const videoHeight = video.videoHeight;
-            const videoRatio = videoWidth / videoHeight;
-            const targetRatio = targetWidth / targetHeight;
-
-            let sw, sh, sx, sy;
-
-            // "Object-fit: cover" logic for the canvas capture
-            if (videoRatio > targetRatio) {
-              // Video is proportionally wider than target ratio
-              sh = videoHeight;
-              sw = sh * targetRatio;
-              sx = (videoWidth - sw) / 2;
-              sy = 0;
-            } else {
-              // Video is proportionally narrower than target ratio
-              sw = videoWidth;
-              sh = sw / targetRatio;
-              sx = 0;
-              sy = (videoHeight - sh) / 2;
-            }
-
-            ctx.save();
-            // Apply mirror transform if needed
-            if (isMirrored) {
-              ctx.translate(canvas.width, 0);
-              ctx.scale(-1, 1);
-            }
-            // Draw the cropped portion of the video to the full canvas
-            ctx.drawImage(
-              video,
-              sx,
-              sy,
-              sw,
-              sh,
-              0,
-              0,
-              targetWidth,
-              targetHeight,
-            );
-            ctx.restore();
-          }
-          animationFrameRef.current = requestAnimationFrame(draw);
-        };
-
-        draw(); // Start the loop
-
-        // Capture stream from canvas (30 FPS)
-        const stream = canvas.captureStream(30);
-
-        recordedChunksRef.current = [];
-        // Check if MIME type is supported, fallback if necessary (mp4 for Safari)
-        let mimeType = "video/webm";
-        if (typeof MediaRecorder !== "undefined") {
-          if (MediaRecorder.isTypeSupported("video/webm;codecs=vp9")) {
-            mimeType = "video/webm;codecs=vp9";
-          } else if (MediaRecorder.isTypeSupported("video/webm")) {
-            mimeType = "video/webm";
-          } else if (MediaRecorder.isTypeSupported("video/mp4")) {
-            mimeType = "video/mp4";
-          }
+      const recorder = new MediaRecorder(stream, { mimeType });
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
         }
-
-        const recorder = new MediaRecorder(stream, { mimeType });
-
-        recorder.ondataavailable = (event) => {
-          if (event.data && event.data.size > 0) {
-            recordedChunksRef.current.push(event.data);
-          }
-        };
-
-        recorder.onstop = () => {
-          const blob = new Blob(recordedChunksRef.current, {
-            type: mimeType || "video/webm",
-          });
-          const url = URL.createObjectURL(blob);
-          setRecapVideoUrl(url);
-
-          // Cleanup
-          if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-            animationFrameRef.current = null;
-          }
-        };
-
-        recorder.start();
-        mediaRecorderRef.current = recorder;
-      } catch (err) {
-        console.error("Failed to start recording:", err);
-      }
+      };
+      recorder.onstop = () => {
+        revokeRecapUrl();
+        const blob = new Blob(recordedChunksRef.current, { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        recapUrlRef.current = url;
+        setRecapVideoUrl(url);
+        if (animationFrameRef.current) {
+          cancelAnimationFrame(animationFrameRef.current);
+          animationFrameRef.current = null;
+        }
+      };
+      recorder.start();
+      mediaRecorderRef.current = recorder;
+    } catch (err) {
+      console.error("Failed to start recording:", err);
     }
-  };
-
-  const stopRecorder = () => {
-    if (
-      mediaRecorderRef.current &&
-      mediaRecorderRef.current.state !== "inactive"
-    ) {
-      mediaRecorderRef.current.stop();
-    }
-    // Also ensure animation frame is cancelled if it wasn't already
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
-  };
+  }, [isRecapEnabled, selectedLayout, selectedFilter, drawCoverFrame, revokeRecapUrl]);
 
   const startCaptureSequence = async () => {
+    if (!isCameraActive) {
+      const ok = await startCamera();
+      if (!ok) return;
+    }
+
     setStep("CAPTURE");
     setPhotos([]);
+    photosCountRef.current = 0;
     setLastPhoto(null);
-    setRecapVideoUrl(null);
+    revokeRecapUrl();
     isAutoCapturingRef.current = true;
 
-    // Wait for the CaptureStep to mount and video to be ready
-    await new Promise((r) => setTimeout(r, 500));
-
-    // Start recording if enabled
+    await new Promise((r) => window.setTimeout(r, 400));
     startRecorder();
 
-    const targetCount =
-      LAYOUTS.find((l) => l.id === selectedLayout)?.count || 4;
-
+    const targetCount = getLayoutConfig(selectedLayout).count;
     for (let i = 0; i < targetCount; i++) {
       if (!isAutoCapturingRef.current) break;
 
       for (let c = countDownDuration; c > 0; c--) {
         if (!isAutoCapturingRef.current) break;
         setCountDown(c);
-        await new Promise((r) => setTimeout(r, 1000));
+        await new Promise((r) => window.setTimeout(r, 1000));
       }
 
       if (!isAutoCapturingRef.current) break;
       setCountDown(null);
 
       const capturedUrl = capturePhoto();
-      if (capturedUrl) {
-        setLastPhoto(capturedUrl);
-      }
+      if (capturedUrl) setLastPhoto(capturedUrl);
 
-      await new Promise((r) => setTimeout(r, 150));
-
-      if (!isAutoCapturingRef.current) break;
-
-      if (i < targetCount - 1) {
-        // No delay between captures - next countdown starts immediately
-        // We also keep the lastPhoto visible during the next countdown
-      }
+      await new Promise((r) => window.setTimeout(r, 180));
     }
 
     if (isAutoCapturingRef.current) {
-      // Stop recording
       stopRecorder();
-
       setLastPhoto(null);
       stopCamera();
       setStep("PROCESSING");
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => window.setTimeout(r, 1200));
       setStep("RESULT");
     }
     isAutoCapturingRef.current = false;
@@ -392,45 +316,47 @@ export const usePhotoBooth = () => {
     isAutoCapturingRef.current = false;
     setCountDown(null);
     setPhotos([]);
+    photosCountRef.current = 0;
     setLastPhoto(null);
     stopRecorder();
     setStep("SELECT_FRAME");
   };
 
   const handleManualCapture = async () => {
-    if (photos.length === 0) {
+    if (!isCameraActive) {
+      const ok = await startCamera();
+      if (!ok) return;
+    }
+    if (photosCountRef.current === 0) {
       startRecorder();
     }
 
     const capturedUrl = capturePhoto();
-    if (capturedUrl) {
-      setLastPhoto(capturedUrl);
-    }
+    if (capturedUrl) setLastPhoto(capturedUrl);
 
-    await new Promise((r) => setTimeout(r, 150));
-
-    const targetCount =
-      LAYOUTS.find((l) => l.id === selectedLayout)?.count || 4;
-
-    // We captured one photo, so the new count will be photos.length + 1
-    if (photos.length + 1 >= targetCount) {
+    const targetCount = getLayoutConfig(selectedLayout).count;
+    if (photosCountRef.current >= targetCount) {
       stopRecorder();
       setLastPhoto(null);
       stopCamera();
       setStep("PROCESSING");
-      setTimeout(() => setStep("RESULT"), 2000);
+      window.setTimeout(() => setStep("RESULT"), 1200);
     }
   };
 
+  // Pre-camera setup: let users configure layout/frame/filter BEFORE granting camera permission
   const handleStart = () => {
-    startCamera();
+    setPhotos([]);
+    photosCountRef.current = 0;
+    setLastPhoto(null);
     setStep("SELECT_FRAME");
   };
 
   const handleRetake = () => {
     setPhotos([]);
+    photosCountRef.current = 0;
     setLastPhoto(null);
-    startCamera();
+    revokeRecapUrl();
     setStep("SELECT_FRAME");
   };
 
@@ -439,25 +365,26 @@ export const usePhotoBooth = () => {
       step,
       selectedLayout,
       selectedFrame,
+      selectedFilter,
       photos,
       lastPhoto,
       countDownDuration,
       countDown,
       permissionDenied,
+      isCameraActive,
       isMirrored,
       isRecapEnabled,
       recapVideoUrl,
     },
-    refs: {
-      videoRef,
-      canvasRef,
-    },
+    refs: { videoRef, canvasRef },
     actions: {
       setStep,
       setSelectedLayout: handleSelectLayout,
       setSelectedFrame,
+      setSelectedFilter,
       setCountDownDuration,
       startCamera,
+      stopCamera,
       startCaptureSequence,
       handleManualCapture,
       abortCapture,
@@ -466,8 +393,12 @@ export const usePhotoBooth = () => {
       toggleMirrored: () => setIsMirrored((prev) => !prev),
       toggleRecap: () => setIsRecapEnabled((prev) => !prev),
       goToStart: () => {
+        isAutoCapturingRef.current = false;
+        stopRecorder();
+        stopCamera();
         setStep("INTRO");
         setPhotos([]);
+        photosCountRef.current = 0;
       },
     },
   };

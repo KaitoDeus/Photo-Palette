@@ -8,23 +8,23 @@ interface IntroStepProps {
 
 const IntroStep: React.FC<IntroStepProps> = ({ onStart }) => {
   return (
-    <div className="text-center py-12 px-6">
-      <div className="w-20 h-20 bg-brand-100 text-brand-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
-        <Camera size={40} />
+    <div className="max-w-2xl mx-auto text-center py-12 px-6 space-y-6">
+      <div className="w-14 h-14 bg-surface border border-rule text-accent rounded-2xl flex items-center justify-center mx-auto">
+        <Camera size={26} strokeWidth={1.6} />
       </div>
-      <h3 className="text-3xl font-bold text-slate-900 mb-4">
-        Trải Nghiệm Photobooth Online
-      </h3>
-      <p className="text-slate-600 mb-8 max-w-md mx-auto">
-        Thử ngay quy trình chụp ảnh "chuẩn Hàn" ngay trên trình duyệt của bạn.
-        Hoàn toàn miễn phí, không cần đăng ký!
-      </p>
-      <Button onClick={onStart} withIcon>
-        Chụp Hình Ngay
-      </Button>
-      <p className="mt-4 text-xs text-slate-400">
-        Yêu cầu quyền truy cập Camera
-      </p>
+      <div className="space-y-2">
+        <h2 className="text-3xl sm:text-4xl font-semibold text-ink tracking-tight">
+          Chụp thử trên trình duyệt
+        </h2>
+        <p className="text-sm sm:text-base text-muted leading-relaxed max-w-md mx-auto">
+          Chọn layout, khung và filter màu trước khi bật camera.
+        </p>
+      </div>
+      <div>
+        <Button size="lg" onClick={onStart} withIcon>
+          Bắt đầu thiết lập
+        </Button>
+      </div>
     </div>
   );
 };

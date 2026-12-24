@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from "react";
-import { X, Search, Filter } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Filter, Search, X } from "lucide-react";
 import { Frame } from "../types";
+import { LAYOUT_TO_FRAME } from "../constants";
+import { LayoutType } from "../types";
 import { useAdmin } from "../../admin/context/AdminContext";
 import { FrameStrip } from "./FrameStrip";
-import CustomDropdown from "./CustomDropdown";
 
 interface FrameSelectionModalProps {
   isOpen: boolean;
@@ -12,15 +13,6 @@ interface FrameSelectionModalProps {
   selectedFrameId: string;
   selectedLayoutId: string;
 }
-
-const CATEGORIES = [
-  { value: "All", label: "Tất cả" },
-  { value: "VALENTINE", label: "VALENTINE" },
-  { value: "TET HOLIDAY", label: "TET HOLIDAY" },
-  { value: "BIRTHDAY", label: "BIRTHDAY" },
-  { value: "8/3", label: "8/3" },
-  { value: "KEEPSAKE", label: "KEEPSAKE" },
-];
 
 const FrameSelectionModal: React.FC<FrameSelectionModalProps> = ({
   isOpen,
@@ -31,140 +23,155 @@ const FrameSelectionModal: React.FC<FrameSelectionModalProps> = ({
 }) => {
   const { frames } = useAdmin();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [selectedService, setSelectedService] = useState("ALL");
+
+  const targetLayout =
+    LAYOUT_TO_FRAME[selectedLayoutId as LayoutType] || selectedLayoutId;
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    frames.forEach((f) => {
+      if (f.layout === targetLayout) set.add(f.category || "GENERAL");
+    });
+    return ["ALL", ...Array.from(set).sort()];
+  }, [frames, targetLayout]);
 
   const filteredFrames = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return frames.filter((frame) => {
-      // Filter by Layout mapping
-      let matchesLayout = false;
-      if (selectedLayoutId === "STRIP_1X4" && frame.layout === "1x4")
-        matchesLayout = true;
-      if (selectedLayoutId === "PORTRAIT_2X2" && frame.layout === "2x2")
-        matchesLayout = true;
-      if (selectedLayoutId === "PORTRAIT_1X1" && frame.layout === "1x1")
-        matchesLayout = true;
-
-      const matchesSearch = frame.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
-      const matchesCategory =
-        selectedCategory === "All" ||
-        frame.category === selectedCategory ||
-        (selectedCategory === "VINTAGE" &&
-          frame.name.toLowerCase().includes("vintage"));
-      return matchesLayout && matchesSearch && matchesCategory;
+      if (frame.layout !== targetLayout) return false;
+      if (
+        selectedCategory !== "ALL" &&
+        (frame.category || "GENERAL") !== selectedCategory
+      ) {
+        return false;
+      }
+      if (
+        selectedService !== "ALL" &&
+        (frame.serviceType || "PHOTOBOOTH") !== selectedService
+      ) {
+        return false;
+      }
+      if (q && !frame.name.toLowerCase().includes(q)) return false;
+      return true;
     });
-  }, [searchQuery, selectedCategory, selectedLayoutId]);
+  }, [frames, searchQuery, selectedCategory, selectedService, targetLayout]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-ink/60 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Chọn khung ảnh"
+    >
       <div
-        className="absolute inset-0 bg-slate-900/10 backdrop-blur-md"
-        onClick={onClose}
-      />
-
-      {/* Modal Content */}
-      <div className="relative bg-white/70 backdrop-blur-2xl rounded-3xl w-[900px] max-w-[95vw] h-[650px] max-h-[90vh] flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.1)] border border-white/60 animate-in fade-in zoom-in duration-300">
-        {/* Header */}
-        <div className="p-6 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-slate-800">Chọn Khung Hình</h2>
+        className="relative bg-surface rounded-2xl w-[920px] max-w-[96vw] h-[640px] max-h-[88vh] flex flex-col border border-rule shadow-xl overflow-hidden animate-zoom-in"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-rule flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Chọn khung ảnh</h2>
+            <p className="font-mono-meta text-[11px] text-meta">
+              layout: {targetLayout} · {filteredFrames.length} mẫu
+            </p>
+          </div>
           <button
+            type="button"
+            aria-label="Đóng chọn khung"
             onClick={onClose}
-            className="p-2 hover:bg-slate-200 rounded-full transition-colors"
+            className="p-2 hover:bg-subtle rounded-lg text-muted hover:text-ink transition-colors cursor-pointer"
           >
-            <X size={24} className="text-slate-600" />
+            <X size={20} />
           </button>
         </div>
 
-        {/* Filters & Search */}
-        <div className="p-6 pb-2 flex flex-col md:flex-row gap-4">
-          {/* Search */}
-          <div className="relative flex-1">
+        <div className="px-6 py-3 border-b border-rule bg-paper grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div className="relative sm:col-span-6">
             <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              size={18}
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-meta"
             />
             <input
               type="text"
-              placeholder="Tìm kiếm khung..."
+              placeholder="Tìm tên khung..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all font-semibold text-sm text-slate-700 shadow-sm"
+              className="w-full pl-9 pr-3 py-2 bg-surface border border-rule rounded-lg text-sm text-ink focus:outline-none focus:border-accent"
             />
           </div>
 
-          {/* Categories Dropdown */}
-          <div className="relative z-10 w-full md:w-64">
-            <CustomDropdown
-              value={selectedCategory}
-              options={CATEGORIES}
-              onChange={setSelectedCategory}
-              icon={<Filter size={18} />}
-            />
-          </div>
+          <select
+            aria-label="Lọc danh mục khung"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="sm:col-span-3 px-3 py-2 bg-surface border border-rule rounded-lg text-sm text-ink focus:outline-none focus:border-accent"
+          >
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === "ALL" ? "Tất cả chủ đề" : cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Lọc loại dịch vụ"
+            value={selectedService}
+            onChange={(e) => setSelectedService(e.target.value)}
+            className="sm:col-span-3 px-3 py-2 bg-surface border border-rule rounded-lg text-sm text-ink focus:outline-none focus:border-accent"
+          >
+            <option value="ALL">Mọi dịch vụ</option>
+            <option value="PHOTOBOOTH">Photobooth</option>
+            <option value="SELFBOOTH">Selfbooth</option>
+          </select>
         </div>
 
-        {/* Grid */}
-        <div className="flex-1 overflow-y-auto p-6 pt-4 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           {filteredFrames.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {filteredFrames.map((frame) => {
-
-
-                // Unified card container aspect ratio to keep grid uniform
-                const cardAspect = "aspect-[2/3]";
-
+                const selected = selectedFrameId === frame.id;
                 return (
                   <button
                     key={frame.id}
+                    type="button"
                     onClick={() => {
                       onSelect(frame);
                       onClose();
                     }}
-                    className={`
-                      group relative flex flex-col items-center justify-between rounded-xl transition-all duration-300 border-2
-                      ${
-                        selectedFrameId === frame.id
-                          ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200 ring-offset-2"
-                          : "border-slate-100 hover:border-brand-200 hover:shadow-lg bg-white"
-                      }
-                      p-3 gap-2 ${cardAspect}
-                    `}
+                    className={`flex flex-col items-center justify-between rounded-xl border p-3 gap-3 text-left transition-colors cursor-pointer ${
+                      selected
+                        ? "border-accent bg-accent-soft"
+                        : "border-rule bg-paper hover:border-ink/30"
+                    }`}
                   >
-                    {/* Frame Preview Wrapper - Centers and scales the frame */}
-                    <div className="flex-1 w-full flex items-center justify-center p-0 overflow-visible scale-[0.7]">
-                      <FrameStrip frame={frame} filled={false} size="sm" />
+                    <div className="h-36 w-full flex items-center justify-center overflow-hidden">
+                      <FrameStrip
+                        frame={frame}
+                        filled={false}
+                        size="sm"
+                        disableHover
+                      />
                     </div>
-
-                    {/* Name Label */}
-                    <div className="w-full text-center">
-                      <span
-                        className={`block text-xs font-bold truncate ${frame.textColor}`}
-                      >
+                    <div className="w-full space-y-0.5">
+                      <div className="text-xs font-semibold text-ink truncate">
                         {frame.name}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-medium uppercase">
-                        {frame.layout}
-                      </span>
-                    </div>
-
-                    {/* Selection Checkmark */}
-                    {selectedFrameId === frame.id && (
-                      <div className="absolute top-2 right-2 bg-brand-500 text-white p-1 rounded-full shadow-md z-10">
-                        <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                       </div>
-                    )}
+                      <div className="font-mono-meta text-[10px] text-meta truncate">
+                        {frame.layout} · {frame.category || "GENERAL"}
+                      </div>
+                    </div>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center h-full text-slate-400">
-              <Filter size={48} className="mb-4 opacity-50" />
-              <p>Không tìm thấy khung nào phù hợp.</p>
+            <div className="flex flex-col items-center justify-center h-full text-meta gap-2 py-12">
+              <Filter size={32} strokeWidth={1.5} />
+              <p className="text-sm">Chưa có khung nào cho layout {targetLayout}.</p>
             </div>
           )}
         </div>

@@ -1,19 +1,16 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import {
-  X,
-  QrCode,
-  Copy,
+  AlertCircle,
   Check,
+  Copy,
   Download,
-  Video,
-  Sparkles,
-  Smartphone,
   ExternalLink,
-  ShieldCheck,
   Loader2,
+  ShieldCheck,
+  Video,
+  X,
 } from "lucide-react";
-import Button from "../../../components/common/Button";
 import { Frame } from "../types";
 import { exportFinalImage } from "../utils/imageExport";
 import { api } from "../../../services/api";
@@ -23,6 +20,7 @@ interface QRCodeModalProps {
   onClose: () => void;
   frame: Frame;
   photos: string[];
+  filterCss?: string;
   recapVideoUrl?: string | null;
 }
 
@@ -31,258 +29,242 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   onClose,
   frame,
   photos,
+  filterCss,
   recapVideoUrl,
 }) => {
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [shareUrl, setShareUrl] = useState<string>("");
-  const [shareId, setShareId] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [shareUrl, setShareUrl] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const [exportedImage, setExportedImage] = useState<string | null>(null);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setIsLoading(true);
+      setError("");
+      setQrDataUrl("");
+    }
+  }
+
+  const publicOrigin = (
+    import.meta.env.VITE_PUBLIC_SHARE_URL || window.location.origin
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const isLocalHostUrl = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(publicOrigin);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    let isMounted = true;
-    setIsLoading(true);
+    let cancelled = false;
 
-    const generateShareSession = async () => {
+    const createShare = async () => {
       try {
-        // 1. Export the final photostrip high-resolution image
-        const photoData = await exportFinalImage(frame, photos);
-        if (!isMounted) return;
+        const photoData = await exportFinalImage(frame, photos, filterCss);
+        if (cancelled) return;
         setExportedImage(photoData);
 
-        // 2. Prepare video data (if available as blob url, convert to base64 or pass)
         let videoData: string | null = null;
         if (recapVideoUrl) {
           try {
-            const blobRes = await fetch(recapVideoUrl);
-            const blob = await blobRes.blob();
-            // Read as data URL if under 20MB
-            if (blob.size < 20 * 1024 * 1024) {
-              videoData = await new Promise((resolve) => {
+            const blob = await (await fetch(recapVideoUrl)).blob();
+            if (blob.size < 18 * 1024 * 1024) {
+              videoData = await new Promise<string>((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result as string);
+                reader.onloadend = () => resolve(String(reader.result));
+                reader.onerror = reject;
                 reader.readAsDataURL(blob);
               });
             }
-          } catch (e) {
-            console.warn("Could not convert recap video to base64:", e);
+          } catch {
+            // Skip recap video upload if conversion fails
           }
         }
 
-        // 3. Send to backend share API
-        let sid = "pp_" + Date.now().toString(36);
-        try {
-          const res = await api.shares.create({
-            photoData,
-            videoData,
-            frameName: frame.name,
-            layout: frame.layout,
-          });
-          if (res.success && res.data?.shareId) {
-            sid = res.data.shareId;
-          }
-        } catch (e) {
-          console.warn("Backend share API offline, using local session ID:", e);
-        }
-
-        // Save in localStorage as fallback
-        try {
-          localStorage.setItem(
-            `pp_share_${sid}`,
-            JSON.stringify({
-              id: sid,
-              photoData,
-              videoData,
-              frameName: frame.name,
-              layout: frame.layout,
-              createdAt: new Date().toISOString(),
-            }),
-          );
-        } catch {
-          // Ignore quota error
-        }
-
-        if (!isMounted) return;
-        setShareId(sid);
-
-        // 4. Build absolute shareable URL (detect LAN IP or hostname for phone access)
-        const host = window.location.host;
-        const protocol = window.location.protocol;
-        const fullShareUrl = `${protocol}//${host}/share/${sid}`;
-        setShareUrl(fullShareUrl);
-
-        // 5. Render sharp QR code as Data URL
-        const dataUrl = await QRCode.toDataURL(fullShareUrl, {
-          width: 280,
-          margin: 2,
-          color: {
-            dark: "#E11D48", // Brand Rose 600
-            light: "#FFFFFF",
-          },
-          errorCorrectionLevel: "H",
+        const res = await api.shares.create({
+          photoData,
+          videoData,
+          frameName: frame.name,
+          layout: frame.layout,
         });
 
-        if (!isMounted) return;
-        setQrDataUrl(dataUrl);
-        setIsLoading(false);
-      } catch (err) {
-        console.error("Failed to generate share QR code:", err);
-        setIsLoading(false);
+        if (cancelled) return;
+
+        const sid = res.shareId || res.data?.shareId;
+        if (!res.success || !sid) {
+          setError(
+            res.message ||
+              "Không thể tạo mã QR chia sẻ (vui lòng kiểm tra máy chủ API).",
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        const fullShareUrl = `${publicOrigin}/share/${sid}`;
+        setShareUrl(fullShareUrl);
+
+        const dataUrl = await QRCode.toDataURL(fullShareUrl, {
+          width: 260,
+          margin: 2,
+          color: { dark: "#8B1E28", light: "#FFFFFF" },
+          errorCorrectionLevel: "M",
+        });
+
+        if (!cancelled) {
+          setQrDataUrl(dataUrl);
+          setIsLoading(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Có lỗi xảy ra khi xuất ảnh hoặc tạo mã QR.");
+          setIsLoading(false);
+        }
       }
     };
 
-    generateShareSession();
-
+    createShare();
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [isOpen, frame, photos, recapVideoUrl]);
+  }, [isOpen, frame, photos, filterCss, recapVideoUrl, publicOrigin]);
 
-  const handleCopyLink = () => {
+  const handleCopy = async () => {
     if (!shareUrl) return;
-    navigator.clipboard.writeText(shareUrl);
+    await navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownloadImage = () => {
-    if (!exportedImage) return;
-    const link = document.createElement("a");
-    link.href = exportedImage;
-    link.download = `photo-palette-${Date.now()}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const handleDownloadVideo = () => {
-    if (!recapVideoUrl) return;
-    const link = document.createElement("a");
-    link.href = recapVideoUrl;
-    link.download = `photo-palette-recap-${Date.now()}.webm`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownload = (href: string, filename: string) => {
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="relative bg-white rounded-[32px] p-6 sm:p-8 max-w-md w-full shadow-2xl border border-rose-100 flex flex-col items-center text-center animate-in zoom-in-95 duration-300 overflow-hidden">
-        {/* Background decorative glow */}
-        <div className="absolute -top-16 -right-16 w-36 h-36 bg-rose-200 rounded-full blur-3xl opacity-50 -z-0 pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-36 h-36 bg-pink-200 rounded-full blur-3xl opacity-50 -z-0 pointer-events-none" />
-
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 bg-slate-50 hover:bg-slate-100 p-2 rounded-full transition-all duration-200"
-        >
-          <X size={20} />
-        </button>
-
-        {/* Header */}
-        <div className="mb-4">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-600 text-[11px] font-black uppercase tracking-wider mb-2">
-            <Sparkles size={13} className="text-rose-500 animate-spin" /> Quét QR Nhận Ảnh & Video
-          </span>
-          <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Lưu Kỷ Niệm Về Điện Thoại
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Mở Camera điện thoại quét mã bên dưới để tải cả ảnh in và video recap nhé!
-          </p>
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-ink/70 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mã QR tải ảnh và video"
+    >
+      <div
+        className="relative bg-surface border border-rule rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4 animate-zoom-in"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <span className="font-mono-meta text-[11px] text-accent">
+              /qr share · ttl 24h/
+            </span>
+            <h3 className="text-lg font-semibold text-ink mt-0.5">
+              Lưu ảnh &amp; video về điện thoại
+            </h3>
+          </div>
+          <button
+            type="button"
+            aria-label="Đóng mã QR"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-muted hover:bg-subtle hover:text-ink cursor-pointer"
+          >
+            <X size={20} />
+          </button>
         </div>
 
-        {/* QR Code Container */}
-        <div className="relative bg-gradient-to-b from-rose-50 to-pink-50 p-4 rounded-3xl border border-rose-100 shadow-inner flex flex-col items-center justify-center my-2 min-h-[290px] w-full">
-          {isLoading || !qrDataUrl ? (
-            <div className="w-[240px] h-[240px] flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-10 h-10 text-rose-500 animate-spin" />
-              <p className="text-xs font-bold text-slate-600 animate-pulse">
-                Đang tạo mã QR bảo mật...
-              </p>
+        {isLocalHostUrl && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex gap-2 leading-relaxed">
+            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            <span>
+              Đang dùng URL <code>localhost</code>. Để quét từ điện thoại, hãy
+              cấu hình <code>VITE_PUBLIC_SHARE_URL</code> sang IP LAN hoặc tên
+              miền public.
+            </span>
+          </div>
+        )}
+
+        <div className="bg-paper border border-rule rounded-xl p-5 flex flex-col items-center justify-center min-h-[250px]">
+          {isLoading ? (
+            <div className="flex flex-col items-center gap-2 text-muted text-xs">
+              <Loader2 size={24} className="text-accent animate-spin" />
+              <span>Đang tải tệp tạm lên server và sinh mã QR...</span>
+            </div>
+          ) : error ? (
+            <div className="text-center space-y-2 text-xs text-red-700">
+              <AlertCircle size={24} className="mx-auto" />
+              <p>{error}</p>
             </div>
           ) : (
+            <div className="bg-white p-3 rounded-xl border border-rule">
+              <img
+                src={qrDataUrl}
+                alt="Mã QR tải ảnh Photo Palette"
+                className="w-[200px] h-[200px] block"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-center gap-1.5 text-[11px] text-meta">
+          <ShieldCheck size={14} className="text-pine" />
+          <span>Tự động xóa khỏi máy chủ sau 24 giờ</span>
+        </div>
+
+        <div className="space-y-2">
+          {shareUrl && !error && (
             <>
-              <div className="bg-white p-3 rounded-2xl shadow-md border border-slate-100 flex items-center justify-center">
-                <img
-                  src={qrDataUrl}
-                  alt="Mã QR tải ảnh Photo Palette"
-                  className="w-[210px] h-[210px] block rounded-lg select-none"
-                />
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-600 font-semibold mt-3">
-                <Smartphone size={14} className="text-rose-500" />
-                <span>Hỗ trợ mọi dòng iPhone & Android</span>
-              </div>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="w-full py-2.5 px-4 rounded-lg border border-rule bg-paper hover:bg-subtle text-ink text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {copied ? <Check size={15} className="text-pine" /> : <Copy size={15} />}
+                <span>{copied ? "Đã sao chép liên kết" : "Sao chép link chia sẻ"}</span>
+              </button>
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-4 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-medium inline-flex items-center justify-center gap-2"
+              >
+                <ExternalLink size={14} />
+                <span>Mở trang tải ảnh</span>
+              </a>
             </>
           )}
-        </div>
 
-        {/* Security / Expiration note */}
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 my-2">
-          <ShieldCheck size={14} className="text-emerald-500" />
-          <span>Mã bảo mật riêng tư, tự động xóa sau 24 giờ</span>
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-col gap-2.5 w-full mt-2">
-          {/* Copy Link Button */}
-          <button
-            onClick={handleCopyLink}
-            disabled={isLoading || !shareUrl}
-            className="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:border-rose-300 bg-slate-50 hover:bg-rose-50/50 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
-          >
-            {copied ? (
-              <>
-                <Check size={16} className="text-emerald-600" />
-                <span className="text-emerald-600">Đã sao chép liên kết!</span>
-              </>
-            ) : (
-              <>
-                <Copy size={16} className="text-slate-500" />
-                <span>Sao chép link tải ảnh</span>
-              </>
-            )}
-          </button>
-
-          {/* Open Link Directly */}
-          {shareUrl && (
-            <a
-              href={shareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all hover:bg-slate-800 shadow-sm active:scale-95"
-            >
-              <ExternalLink size={15} />
-              <span>Mở trang tải ảnh trên trình duyệt</span>
-            </a>
-          )}
-
-          {/* Direct Downloads (for Desktop) */}
-          <div className="grid grid-cols-2 gap-2 mt-1 pt-2 border-t border-slate-100">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-rule">
             <button
-              onClick={handleDownloadImage}
+              type="button"
               disabled={!exportedImage}
-              className="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all"
+              onClick={() =>
+                exportedImage &&
+                handleDownload(exportedImage, `photo-palette-${Date.now()}.jpg`)
+              }
+              className="py-2 px-3 rounded-lg bg-paper border border-rule hover:bg-subtle text-ink text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <Download size={14} /> Tải Ảnh (JPG)
+              <Download size={14} />
+              <span>Tải JPG</span>
             </button>
             <button
-              onClick={handleDownloadVideo}
+              type="button"
               disabled={!recapVideoUrl}
-              className={`py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${
-                recapVideoUrl
-                  ? "bg-purple-50 hover:bg-purple-100 text-purple-600"
-                  : "bg-slate-100 text-slate-400 cursor-not-allowed"
-              }`}
+              onClick={() =>
+                recapVideoUrl &&
+                handleDownload(recapVideoUrl, `photo-palette-recap-${Date.now()}.webm`)
+              }
+              className="py-2 px-3 rounded-lg bg-frost border border-frost-border text-frost-ink text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              <Video size={14} /> Tải Video (WebM)
+              <Video size={14} />
+              <span>Tải Video</span>
             </button>
           </div>
         </div>

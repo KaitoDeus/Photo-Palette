@@ -1,13 +1,14 @@
 import React from "react";
-import { RefreshCw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
-const ProcessingStep: React.FC = () => {
-  return (
-    <div className="h-96 flex flex-col items-center justify-center text-center p-8">
-      <RefreshCw className="w-12 h-12 text-brand-500 animate-spin mb-4" />
-      <h3 className="text-xl font-bold text-slate-800">Đang tải ảnh...</h3>
-    </div>
-  );
-};
+const ProcessingStep: React.FC = () => (
+  <div className="h-80 flex flex-col items-center justify-center text-center p-8 gap-3">
+    <Loader2 size={28} strokeWidth={1.6} className="text-accent animate-spin" />
+    <h3 className="text-base font-semibold text-ink">Đang hoàn thiện ảnh...</h3>
+    <p className="font-mono-meta text-xs text-meta">
+      ghép khung · áp filter màu · chuẩn bị qr
+    </p>
+  </div>
+);
 
 export default ProcessingStep;
