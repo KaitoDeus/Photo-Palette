@@ -77,6 +77,8 @@ const Hero: React.FC = () => {
                     src={src}
                     alt={`Ảnh studio Photo Palette ${index + 1}`}
                     loading={index === 0 ? "eager" : "lazy"}
+                    decoding={index === 0 ? "sync" : "async"}
+                    fetchPriority={index === 0 ? "high" : "low"}
                     className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
                       activeLayer === index ? "opacity-100" : "opacity-0"
                     }`}
