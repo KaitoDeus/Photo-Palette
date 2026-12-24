@@ -7,63 +7,69 @@ const Pricing: React.FC = () => {
       name: "Size Nhỏ",
       price: "70.000",
       unit: "VND",
-      desc: "Bao gồm 2 kiểu khung cho bạn lựa chọn",
-      features: ["2 ảnh in giống nhau"],
-      highlight: false,
+      features: ["2 kiểu khung 1x4", "2 ảnh in giống nhau", "QR tải ảnh & video recap"],
+      accent: false,
     },
     {
       name: "Size Lớn",
       price: "100.000",
       unit: "VND",
-      desc: "Bao gồm 5 kiểu khung cho bạn lựa chọn",
-      features: ["2 ảnh in giống nhau"],
-      highlight: false,
+      features: ["5 kiểu khung (có 6-cut)", "2 ảnh in giống nhau", "QR tải ảnh & video recap"],
+      accent: false,
+    },
+    {
+      name: "Selfbooth",
+      price: "Từ 120.000",
+      unit: "VND",
+      features: [
+        "Q1, Q7, Q10 và Cầu Giấy",
+        "Concept riêng theo phòng",
+        "Khung Selfbooth Retro",
+      ],
+      accent: true,
     },
   ];
 
   return (
-    <section id="pricing" className="py-20 bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-            Bảng Giá Dịch Vụ
-          </h2>
-          <p className="text-lg text-brand-600 font-bold max-w-2xl mx-auto">
-            Tất cả đều được sử dụng miễn phí các phụ kiện và máy làm tóc,
-            sticker
-          </p>
-        </div>
+    <section id="pricing" className="py-16 lg:py-20 bg-surface/75 backdrop-blur-[2px] border-b border-rule">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-8">
+          Bảng giá
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {packages.map((pkg) => (
             <div
               key={pkg.name}
-              className={`relative p-8 rounded-3xl border ${
-                pkg.highlight
-                  ? "bg-rose-50 border-brand-200 shadow-xl scale-105 z-10"
-                  : "bg-white border-brand-100 shadow-md hover:shadow-xl transition-all duration-300"
+              className={`rounded-2xl p-6 border flex flex-col ${
+                pkg.accent
+                  ? "bg-frost/90 border-frost-border"
+                  : "bg-paper border-rule"
               }`}
             >
-              {pkg.highlight && (
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-500 text-white px-4 py-1 rounded-full text-sm font-bold shadow-sm">
-                  Khuyên Dùng
-                </div>
-              )}
-
-              <h3 className="text-xl font-bold text-slate-800">{pkg.name}</h3>
-              <div className="mt-4 flex items-baseline">
-                <span className="text-4xl font-bold text-slate-900">
+              <h3 className="text-base font-medium text-muted">{pkg.name}</h3>
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="font-mono-meta text-3xl font-semibold text-ink">
                   {pkg.price}
                 </span>
-                <span className="ml-1 text-slate-500">{pkg.unit}</span>
+                <span className="font-mono-meta text-xs text-meta">
+                  {pkg.unit}
+                </span>
               </div>
-              <p className="mt-4 text-sm text-slate-500">{pkg.desc}</p>
 
-              <ul className="mt-8 space-y-4 mb-8">
+              <ul className="mt-6 pt-5 border-t border-rule space-y-2.5 text-sm text-ink">
                 {pkg.features.map((feat) => (
-                  <li key={feat} className="flex items-center text-slate-600">
-                    <Check className="w-5 h-5 text-brand-500 mr-3 flex-shrink-0" />
-                    <span className="text-sm">{feat}</span>
+                  <li key={feat} className="flex items-start gap-2.5">
+                    <Check
+                      size={16}
+                      strokeWidth={1.8}
+                      className={
+                        pkg.accent
+                          ? "text-frost-ink shrink-0 mt-0.5"
+                          : "text-accent shrink-0 mt-0.5"
+                      }
+                    />
+                    <span className="text-[13px] text-muted">{feat}</span>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,5 @@
 import React from "react";
-
+import { ArrowUpRight } from "lucide-react";
 import insta1 from "../../assets/landing/insta_1.jpg";
 import insta2 from "../../assets/landing/insta_2.jpg";
 import insta3 from "../../assets/landing/insta_3.jpg";
@@ -7,99 +7,50 @@ import insta4 from "../../assets/landing/insta_4.jpg";
 import insta5 from "../../assets/landing/insta_5.jpg";
 import insta6 from "../../assets/landing/insta_6.jpg";
 
-const Gallery: React.FC = () => {
-  const items = [
-    {
-      id: 1,
-      src: insta1,
-      link: "https://www.instagram.com/p/DWGwJ-QlVmW/",
-    },
-    {
-      id: 2,
-      src: insta2,
-      link: "https://www.instagram.com/p/DWLZUyaDXn2/",
-    },
-    {
-      id: 3,
-      src: insta3,
-      link: "https://www.instagram.com/p/DVTQKaTAjDE/",
-    },
-    {
-      id: 4,
-      src: insta4,
-      link: "https://www.instagram.com/p/DWbYgJdEnoD/",
-    },
-    {
-      id: 5,
-      src: insta5,
-      link: "https://www.instagram.com/p/DWWPVbOEjTl/",
-    },
-    {
-      id: 6,
-      src: insta6,
-      link: "https://www.instagram.com/p/DWRDE--krxu/",
-    },
-  ];
+const ITEMS = [
+  { id: 1, src: insta1, link: "https://www.instagram.com/p/DWGwJ-QlVmW/" },
+  { id: 2, src: insta2, link: "https://www.instagram.com/p/DWLZUyaDXn2/" },
+  { id: 3, src: insta3, link: "https://www.instagram.com/p/DVTQKaTAjDE/" },
+  { id: 4, src: insta4, link: "https://www.instagram.com/p/DWbYgJdEnoD/" },
+  { id: 5, src: insta5, link: "https://www.instagram.com/p/DWWPVbOEjTl/" },
+  { id: 6, src: insta6, link: "https://www.instagram.com/p/DWRDE--krxu/" },
+];
 
+const Gallery: React.FC = () => {
   return (
-    <section id="gallery" className="py-20 bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
-          <div>
-            <span className="text-brand-500 font-semibold tracking-wide uppercase text-sm">
-              Khung nổi bật
-            </span>
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mt-2">
-              CẬP NHẬT THƯỜNG XUYÊN
-            </h2>
-          </div>
+    <section id="gallery" className="py-16 lg:py-20 bg-surface/75 backdrop-blur-[2px] border-b border-rule">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex items-end justify-between gap-4 mb-6">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
+            Cập nhật từ Instagram
+          </h2>
           <a
             href="https://www.instagram.com/photopalette_vn/"
             target="_blank"
             rel="noreferrer"
-            className="text-brand-500 font-medium hover:text-brand-600 border-b-2 border-brand-200 pb-1 hover:border-brand-500 transition-all"
+            className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline shrink-0"
           >
-            Theo dõi Instagram @photopalette_vn
+            <span>@photopalette_vn</span>
+            <ArrowUpRight size={15} strokeWidth={1.7} />
           </a>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-          {items.map((item) => (
-            <div key={item.id} className="h-full">
-              <a
-                href={item.link}
-                target="_blank"
-                rel="noreferrer"
-                className="group relative overflow-hidden rounded-2xl aspect-[4/5] cursor-pointer h-full block"
-              >
-                <img
-                  src={item.src}
-                  alt={`Instagram Moment ${item.id}`}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                  <span className="text-white font-medium bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                    </svg>
-                    Xem trên Instagram
-                  </span>
-                </div>
-              </a>
-            </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {ITEMS.map((item) => (
+            <a
+              key={item.id}
+              href={item.link}
+              target="_blank"
+              rel="noreferrer"
+              className="group relative overflow-hidden rounded-xl aspect-[4/5] border border-rule bg-subtle block"
+            >
+              <img
+                src={item.src}
+                alt={`Bài đăng Instagram Photo Palette ${item.id}`}
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            </a>
           ))}
         </div>
       </div>

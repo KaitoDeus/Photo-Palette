@@ -6,150 +6,95 @@ const ALL_REVIEWS = [
     name: "Khanh Lưu Phát Anh",
     role: "Khách hàng",
     branch: "Quận 7, TP.HCM",
-    text: "Màu ảnh siêu xinh, ảnh rõ nét, thik nhất là phòng máy bay nha, mình khá bất ngờ vì phòng overhead ảnh form nhỏ có 70k à... sẽ ghé lại nhiều ahh",
+    text: "Màu ảnh rõ nét, phòng overhead ảnh form nhỏ giá hợp lý nên rất hay ghé lại.",
     rating: 5,
-    avatar: "https://picsum.photos/seed/review1/100/100",
   },
   {
     name: "Khánh Đắc",
     role: "Khách hàng",
     branch: "Quận 7, TP.HCM",
-    text: "Tiệm xịn nha, Tết có chương trình ưu đãi khi mang áo dài tới quán, quán rất dễ thương, nhân viên nhiệt tình. Sẽ đến vào lần sau 💯",
+    text: "Mùa lễ hay có ưu đãi và bao ảnh xinh, nhân viên hỗ trợ rất nhiệt tình.",
     rating: 5,
-    avatar: "https://picsum.photos/seed/review2/100/100",
   },
   {
     name: "Nguyễn Xuân Quỳnh",
     role: "Sinh viên",
     branch: "Quận 7, TP.HCM",
-    text: "Trải nghiệm siêu tuyệt vời, nhân viên hỗ trợ nhiệt tình và thân thiện. 10 điểm không có nhưng!",
+    text: "Trải nghiệm chụp thoải mái, nhiều phụ kiện sạch sẽ và dễ phối đồ.",
     rating: 5,
-    avatar: "https://picsum.photos/seed/review3/100/100",
-  },
-  {
-    name: "Văn Thành",
-    role: "Khách hàng",
-    branch: "Quận 10, TP.HCM",
-    text: "Very good 100đ nha. Nhân viên nhiệt tình, phòng chụp sạch sẽ.",
-    rating: 5,
-    avatar: "https://picsum.photos/seed/review4/100/100",
   },
   {
     name: "Mira Harrison",
-    role: "Traveller",
+    role: "Du khách",
     branch: "Quận 10, TP.HCM",
-    text: "Great picture, the staff are so nice! Highly recommend for anyone visiting HCMC.",
+    text: "Great picture quality and friendly staff. Easy recommendation for anyone visiting HCMC.",
     rating: 5,
-    avatar: "https://picsum.photos/seed/review5/100/100",
-  },
-  {
-    name: "Thúc Anh",
-    role: "Khách hàng",
-    branch: "Quận 10, TP.HCM",
-    text: "Shop dễ thương, nhiều phụ kiện xinh xắn để chụp hình. Rất ưng ý!",
-    rating: 5,
-    avatar: "https://picsum.photos/seed/review6/100/100",
-  },
-  {
-    name: "Minhhoi Nguyen",
-    role: "Khách hàng",
-    branch: "Cầu Giấy, Hà Nội",
-    text: "Cute vãi luôn, chụp hình siêu đẹp, nhân viên thân thiện. Sẽ quay lại dài dài.",
-    rating: 5,
-    avatar: "https://picsum.photos/seed/review7/100/100",
-  },
-  {
-    name: "Ky Chu",
-    role: "Khách hàng",
-    branch: "Cầu Giấy, Hà Nội",
-    text: "Very good service and photo quality. Love the vibe here!",
-    rating: 5,
-    avatar: "https://picsum.photos/seed/review8/100/100",
-  },
-  {
-    name: "Linh Khánh",
-    role: "Học sinh",
-    branch: "Cầu Giấy, Hà Nội",
-    text: "I love Photo Palette 🥰🥰 Không gian decor xinh xỉu, chụp góc nào cũng đẹp.",
-    rating: 5,
-    avatar: "https://picsum.photos/seed/review9/100/100",
   },
   {
     name: "Kim Hương",
     role: "Khách hàng",
     branch: "Tân Phú, TP.HCM",
-    text: "Nhân viên siêu tận tình, 10/10 <3 Có 4 phòng chụp khác nhau, nhiều phụ kiện, gương và dụng cụ. Rất đáng trải nghiệm! 💖",
+    text: "Chi nhánh rộng, nhiều phòng chụp khác nhau, có gương và máy làm tóc đầy đủ.",
     rating: 5,
-    avatar: "https://picsum.photos/seed/review10/100/100",
   },
   {
-    name: "Yeon-i",
+    name: "Minhhoi Nguyen",
     role: "Khách hàng",
-    branch: "Tân Phú, TP.HCM",
-    text: "Chi nhánh sạch sẽ, rộng rãi, nhiều phụ kiện, nhân viên dễ thương và màu ảnh cực xinh luôn các nàng ơi!",
+    branch: "Cầu Giấy, Hà Nội",
+    text: "Phòng chụp sáng đẹp, màu da lên tự nhiên và nhân viên hướng dẫn nhanh.",
     rating: 5,
-    avatar: "https://picsum.photos/seed/review11/100/100",
-  },
-  {
-    name: "Ý Huỳnh",
-    role: "Khách hàng",
-    branch: "Tân Phú, TP.HCM",
-    text: "Palette nổi tiếng màu ảnh đẹp rồi không cần bàn cãi, mặt mộc chụp lên vẫn xinh. Tiệm đã tiếp thu feedback rất tốt hehe 🫦",
-    rating: 5,
-    avatar: "https://picsum.photos/seed/review12/100/100",
   },
 ];
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 const Testimonials: React.FC = () => {
-  const [displayedReviews] = useState<typeof ALL_REVIEWS>(() => {
-    // Randomly select 3 unique reviews
-    const shuffled = [...ALL_REVIEWS].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, 3);
-  });
+  const [displayedReviews] = useState(() => ALL_REVIEWS.slice(0, 3));
 
   return (
-    <section id="testimonials" className="py-20 bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-center text-slate-900 mb-16">
-            Khách Hàng Nói Gì?
-          </h2>
-        </div>
+    <section id="testimonials" className="py-16 lg:py-20 bg-transparent border-b border-rule">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-8">
+          Khách hàng nói gì
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {displayedReviews.map((review, idx) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {displayedReviews.map((review) => (
             <div
-              key={idx}
-              className="bg-white p-8 rounded-3xl border border-brand-100 shadow-sm hover:shadow-md transition-all h-full flex flex-col"
+              key={review.name}
+              className="bg-surface p-6 rounded-2xl border border-rule flex flex-col justify-between gap-6"
             >
-              <div className="flex gap-1 mb-4">
-                {[...Array(review.rating)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className="w-4 h-4 text-yellow-400 fill-yellow-400"
-                  />
-                ))}
+              <div className="space-y-4">
+                <div className="flex gap-1" aria-label={`${review.rating} sao`}>
+                  {Array.from({ length: review.rating }).map((_, i) => (
+                    <Star
+                      key={i}
+                      size={14}
+                      className="text-accent fill-accent"
+                    />
+                  ))}
+                </div>
+                <p className="text-sm text-ink leading-relaxed">
+                  &ldquo;{review.text}&rdquo;
+                </p>
               </div>
-              <p className="text-slate-700 italic mb-6 flex-grow">
-                "{review.text}"
-              </p>
-              <div className="flex items-center gap-4 pt-4 border-t border-brand-100/50">
-                <img
-                  src={review.avatar}
-                  alt={review.name}
-                  className="w-12 h-12 rounded-full object-cover"
-                />
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">
+              <div className="flex items-center gap-3 pt-4 border-t border-rule">
+                <div
+                  aria-hidden="true"
+                  className="w-10 h-10 rounded-full bg-accent-soft text-accent border border-brand-200 flex items-center justify-center text-xs font-semibold"
+                >
+                  {getInitials(review.name)}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-medium text-ink text-sm truncate">
                     {review.name}
-                  </h4>
-                  <div className="flex flex-col">
-                    <span className="text-xs text-slate-500">
-                      {review.role}
-                    </span>
-                    <span className="text-[10px] uppercase font-bold text-brand-400 tracking-wider mt-0.5">
-                      {review.branch}
-                    </span>
+                  </div>
+                  <div className="text-xs text-meta truncate">
+                    {review.branch}
                   </div>
                 </div>
               </div>
