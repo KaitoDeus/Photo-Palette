@@ -58,14 +58,9 @@ export const AdminLoginPage: React.FC = () => {
             alt="Photo Palette Logo"
             className="w-12 h-12 rounded-xl object-cover border border-rule mx-auto"
           />
-          <div>
-            <span className="font-mono-meta text-[11px] text-accent">
-              (photo palette) cms
-            </span>
-            <h1 className="text-xl font-semibold text-ink mt-0.5">
-              Đăng nhập quản trị
-            </h1>
-          </div>
+          <h1 className="text-xl font-semibold text-ink">
+            Đăng nhập quản trị
+          </h1>
         </div>
 
         {error && (
