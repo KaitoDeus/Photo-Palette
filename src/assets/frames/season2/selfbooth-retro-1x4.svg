@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1800" width="600" height="1800">
+  <defs>
+    <mask id="cutouts-sb">
+      <rect width="600" height="1800" fill="white" />
+      <rect x="44" y="80" width="512" height="364" fill="black" />
+      <rect x="44" y="468" width="512" height="364" fill="black" />
+      <rect x="44" y="856" width="512" height="364" fill="black" />
+      <rect x="44" y="1244" width="512" height="364" fill="black" />
+    </mask>
+  </defs>
+  <rect width="600" height="1800" fill="#EEF3F7" mask="url(#cutouts-sb)" />
+  <rect x="18" y="18" width="564" height="1764" fill="none" stroke="#2B4C65" stroke-width="2" />
+  <text x="44" y="54" font-family="monospace" font-size="16" fill="#2B4C65">&lt;selfbooth retro&gt;</text>
+  <text x="556" y="54" text-anchor="end" font-family="monospace" font-size="15" fill="#57534E">S2 · 04</text>
+  <text x="44" y="1682" font-family="sans-serif" font-weight="600" font-size="28" fill="#1C1917">Selfbooth Session</text>
+  <text x="44" y="1720" font-family="monospace" font-size="16" fill="#2B4C65">(photo palette) · fur white / cherry kiss</text>
+  <text x="556" y="1720" text-anchor="end" font-family="monospace" font-size="16" fill="#57534E">2026</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1240" width="1080" height="1240">
+  <defs>
+    <mask id="cutouts-9">
+      <rect width="1080" height="1240" fill="white" />
+      <rect x="60" y="96" width="300" height="300" fill="black" />
+      <rect x="390" y="96" width="300" height="300" fill="black" />
+      <rect x="720" y="96" width="300" height="300" fill="black" />
+      <rect x="60" y="426" width="300" height="300" fill="black" />
+      <rect x="390" y="426" width="300" height="300" fill="black" />
+      <rect x="720" y="426" width="300" height="300" fill="black" />
+      <rect x="60" y="756" width="300" height="300" fill="black" />
+      <rect x="390" y="756" width="300" height="300" fill="black" />
+      <rect x="720" y="756" width="300" height="300" fill="black" />
+    </mask>
+  </defs>
+  <rect width="1080" height="1240" fill="#FFFFFF" mask="url(#cutouts-9)" />
+  <rect x="24" y="24" width="1032" height="1192" fill="none" stroke="#E7E5E0" stroke-width="2" />
+  <text x="60" y="66" font-family="monospace" font-size="20" fill="#1C1917" letter-spacing="1">(photo palette)</text>
+  <text x="1020" y="66" text-anchor="end" font-family="monospace" font-size="18" fill="#8B1E28">&lt;9-cut archive&gt;</text>
+  <text x="60" y="1132" font-family="sans-serif" font-weight="600" font-size="34" fill="#1C1917">Season 2 Contact Sheet</text>
+  <text x="60" y="1172" font-family="monospace" font-size="18" fill="#57534E">9 frames · 1:1 square · archive edition</text>
+  <text x="1020" y="1172" text-anchor="end" font-family="monospace" font-size="18" fill="#8B1E28">/2026/</text>
+</svg>

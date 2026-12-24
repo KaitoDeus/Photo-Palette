@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1800" width="600" height="1800">
+  <defs>
+    <mask id="cutouts-ha">
+      <rect width="600" height="1800" fill="white" />
+      <rect x="44" y="76" width="512" height="364" rx="18" fill="black" />
+      <rect x="44" y="468" width="512" height="364" rx="18" fill="black" />
+      <rect x="44" y="860" width="512" height="364" rx="18" fill="black" />
+      <rect x="44" y="1252" width="512" height="364" rx="18" fill="black" />
+    </mask>
+  </defs>
+  <rect width="600" height="1800" fill="#7A1118" mask="url(#cutouts-ha)" />
+  <rect x="16" y="16" width="568" height="1768" rx="8" fill="none" stroke="#F6F0E4" stroke-width="2" stroke-dasharray="10 6" opacity="0.6" />
+  <rect x="44" y="76" width="512" height="364" rx="18" fill="none" stroke="#F6F0E4" stroke-width="4" />
+  <rect x="44" y="468" width="512" height="364" rx="18" fill="none" stroke="#F6F0E4" stroke-width="4" />
+  <rect x="44" y="860" width="512" height="364" rx="18" fill="none" stroke="#F6F0E4" stroke-width="4" />
+  <rect x="44" y="1252" width="512" height="364" rx="18" fill="none" stroke="#F6F0E4" stroke-width="4" />
+  <text x="44" y="52" font-family="monospace" font-size="16" fill="#F6F0E4">/frame 03/ home alone</text>
+  <text x="556" y="52" text-anchor="end" font-family="monospace" font-size="15" fill="#E7D8BF">&lt;retro&gt;</text>
+  <text x="300" y="1696" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="40" fill="#F6F0E4">HOME ALONE</text>
+  <text x="300" y="1736" text-anchor="middle" font-family="monospace" font-size="16" fill="#E7D8BF" letter-spacing="2">(photo palette) christmas 2026</text>
+</svg>
