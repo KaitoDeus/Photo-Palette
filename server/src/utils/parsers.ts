@@ -1,7 +1,7 @@
 export const PACKAGE_PRICES: Record<string, { amount: number; serviceType: string }> = {
   SMALL_70K: { amount: 70000, serviceType: "PHOTOBOOTH" },
   LARGE_100K: { amount: 100000, serviceType: "PHOTOBOOTH" },
-  SELFBOOTH_120K: { amount: 120000, serviceType: "SELFBOOTH" },
+  NINE_CUT_150K: { amount: 150000, serviceType: "PHOTOBOOTH" },
 };
 
 export function safeJsonParse<T>(value: string | null | undefined, fallback: T): T {

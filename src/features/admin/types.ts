@@ -1,7 +1,7 @@
 import type { ServiceType } from "../../types/season2";
 
 export type BookingStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
-export type BookingPackageType = "SMALL_70K" | "LARGE_100K" | "SELFBOOTH_120K";
+export type BookingPackageType = "SMALL_70K" | "LARGE_100K" | "NINE_CUT_150K";
 
 export interface Booking {
   id: string;

@@ -93,7 +93,7 @@ model Booking {
   branchId      Int
   branchName    String
   serviceType   String   @default("PHOTOBOOTH") // "PHOTOBOOTH" | "SELFBOOTH"
-  packageType   String // "SMALL_70K" | "LARGE_100K" | "SELFBOOTH_120K"
+  packageType   String // "SMALL_70K" | "LARGE_100K" | "NINE_CUT_150K"
   bookingDate   String // YYYY-MM-DD
   timeSlot      String // HH:mm - HH:mm
   status        String   @default("PENDING") // PENDING | CONFIRMED | COMPLETED | CANCELLED

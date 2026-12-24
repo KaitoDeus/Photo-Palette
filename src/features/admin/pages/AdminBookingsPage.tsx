@@ -46,11 +46,10 @@ export const AdminBookingsPage: React.FC = () => {
     e.preventDefault();
     setError("");
     const branch = branches.find((b) => b.id === Number(selectedBranchId));
-    const serviceType =
-      packageType === "SELFBOOTH_120K" ? "SELFBOOTH" : "PHOTOBOOTH";
+    const serviceType = "PHOTOBOOTH";
     const totalAmount =
-      packageType === "SELFBOOTH_120K"
-        ? 120000
+      packageType === "NINE_CUT_150K"
+        ? 150000
         : packageType === "LARGE_100K"
           ? 100000
           : 70000;
@@ -92,7 +91,7 @@ export const AdminBookingsPage: React.FC = () => {
             Quản lý lịch đặt ({bookings.length})
           </h2>
           <p className="text-xs text-muted mt-0.5">
-            Theo dõi cả lịch Photobooth (70k/100k) và Selfbooth (từ 120k).
+            Theo dõi lịch chụp Photobooth (70k / 100k / 150k 9-cut).
           </p>
         </div>
         <Button
@@ -186,8 +185,8 @@ export const AdminBookingsPage: React.FC = () => {
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div className="font-medium text-ink">
-                      {b.packageType === "SELFBOOTH_120K"
-                        ? "Selfbooth"
+                      {b.packageType === "NINE_CUT_150K"
+                        ? "9-cut"
                         : b.packageType === "LARGE_100K"
                           ? "Size Lớn"
                           : "Size Nhỏ"}
@@ -334,7 +333,7 @@ export const AdminBookingsPage: React.FC = () => {
                 >
                   <option value="SMALL_70K">Photobooth Size Nhỏ (70.000 đ)</option>
                   <option value="LARGE_100K">Photobooth Size Lớn (100.000 đ)</option>
-                  <option value="SELFBOOTH_120K">Selfbooth (từ 120.000 đ)</option>
+                  <option value="NINE_CUT_150K">9-cut (150.000 đ)</option>
                 </select>
               </label>
 

@@ -71,7 +71,7 @@ export const DEFAULT_CAMPAIGNS: Campaign[] = [
     title: "Grand Opening Selfbooth Cầu Giấy",
     type: "OPENING",
     badge: "<selfbooth>",
-    summary: "Giảm 30.000 đ/lượt (gói chỉ từ 120.000 đ) tại 131 Phan Văn Trường, Cầu Giấy.",
+    summary: "Giảm 30.000 đ/lượt nhân dịp khai trương tại 131 Phan Văn Trường, Cầu Giấy.",
     details: "Tặng phút chụp theo lượt thích bài đăng với #PhotoPalette: 100 likes (+3'), 200 likes (+5'), 500 likes (free gói 5 phút), 1K likes (free gói 10 phút).",
     startDate: "2026-12-21",
     endDate: "2026-12-27",
