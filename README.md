@@ -18,14 +18,14 @@
 ## Tính năng chính (Season 2)
 
 ### Trải nghiệm người dùng công khai
-- **Landing page (`/`)**: Thiết kế **Editorial Scrapbook** (nền giấy ấm `#FAF8F5`, điểm nhấn Burgundy `#8B1E28`, phụ trợ Winter Frost `#EBF2F7` cho Selfbooth, font `Be Vietnam Pro` + `Dancing Script` + `JetBrains Mono`). Gồm Hero, Stats động (`37` chi nhánh, `3` Photo Palette+, `4` Selfbooth, `18` concept, `45` khung), `Season2Spotlight`, bảng giá (`70.000 đ` Size Nhỏ, `100.000 đ` Size Lớn, `từ 120.000 đ` Selfbooth), quy trình 3 bước, đánh giá khách hàng và `#photobooth`.
+- **Landing page (`/`)**: Thiết kế **Editorial Scrapbook** (nền giấy ấm `#FAF8F5`, điểm nhấn Burgundy `#8B1E28`, phụ trợ Winter Frost `#EBF2F7` cho Selfbooth, font `Be Vietnam Pro` + `Dancing Script` + `JetBrains Mono`), tích hợp lớp nền ảnh 3D chuyển động theo cuộn (**Three.js** thuần, chunk lazy, tắt trên mobile `< 768px`). Gồm Hero (đã tối ưu LCP `fetchPriority`), Stats động (`37` chi nhánh, `4` Selfbooth, `23` concept, `45` khung), `Season2Spotlight` kèm ảnh bìa Instagram thật, bảng giá (`70.000 đ` / `100.000 đ` / `Từ 120.000 đ` Selfbooth), quy trình 3 bước, đánh giá khách hàng và `#photobooth`.
 - **Photobooth trực tuyến (`/#photobooth`)**:
   - **Pre-camera setup**: Cho phép chọn layout, khung, bộ lọc màu, đếm ngược và chế độ Video Recap **trước** khi yêu cầu quyền camera WebRTC.
   - **5 layout**: `1x4` (`4:3`), `2x2` (`1:1`), `1x1` (`1:1`), `6-cut` (`3x2`, `4:3`), `9-cut` (`3x3`, `1:1`).
   - **5 bộ lọc màu**: `Gốc`, `Film Warm`, `B&W Classic`, `Cool Winter`, `Vintage Red`.
   - Ghép ảnh Canvas 2D xuất JPEG độ phân giải cao (tự scale cạnh dài tối thiểu `2400px`) và quay Video Recap 30 fps.
 - **Chia sẻ qua mã QR (`/share/:id`)**: Lưu file ảnh/video thật tại `server/uploads/shares/` + bảng `ShareSession` trong SQLite (TTL 24 giờ, tự động dọn khi khởi động và mỗi 30 phút), hỗ trợ `VITE_PUBLIC_SHARE_URL` và hướng dẫn lưu riêng cho iOS.
-- **Hệ thống Chi nhánh & Concept (`/about`)**: **37 chi nhánh** trên 8 tỉnh/thành (gồm #36 Quận 6 và #37 Cần Thơ ở trạng thái `"Đang cập nhật địa chỉ"`), lọc theo Tỉnh/TP, Quận/Huyện, dịch vụ (`Photobooth`/`Selfbooth`), hạng flagship `Photo Palette+` (#2 Chợ Gạo, #23 Gò Vấp, #24 Tân Phú), **18 concept phòng chụp** (`?concept=`), nhúng Google Maps kèm nút mở link ngoài trực tiếp.
+- **Hệ thống Chi nhánh & Concept (`/about`)**: **37 chi nhánh** trên 8 tỉnh/thành (gồm #36 Quận 6 và #37 Cần Thơ ở trạng thái `"Đang cập nhật địa chỉ"`), lọc theo Tỉnh/TP, Quận/Huyện, dịch vụ (`Photobooth`/`Selfbooth`), hạng flagship `Photo Palette+` (#2 Chợ Gạo, #23 Gò Vấp, #24 Tân Phú — kèm chú thích ưu đãi sinh nhật cả tháng), **23 concept phòng chụp** (`?concept=`), nhúng Google Maps kèm nút mở link ngoài trực tiếp.
 - **Chiến dịch & Ưu đãi (`/campaigns`)**: 5 chiến dịch Season 2 (`Christmas Frame Collection 2026`, `Photo Sleeve 2026`, giờ mở cửa khuya `24–25/12`, sinh nhật tháng 12 `Chụp 1 Tặng 1`, Grand Opening Selfbooth Cầu Giấy).
 - **Kho Frame (`/frames`)**: **45 mẫu khung** (gồm 5 mẫu Season 2 SVG: `Christmas Tree 6-cut`, `Editorial Grid 9-cut`, `Home Alone 4-cut`, `Jolly Xmas 4-cut`, `Selfbooth Retro 1x4`), lọc theo dịch vụ, layout, danh mục (`GENERAL`, `CHRISTMAS`, `VALENTINE`, `TET HOLIDAY`, `BIRTHDAY`, `8/3`, `LOVE`), sắp xếp Mới/Cũ, tìm kiếm và lightbox.
 - **Bộ sưu tập (`/gallery`)**, **Liên hệ (`/contact`)**, **Chính sách pháp lý (`/privacy`)** và hộp thoại `DisclaimerModal` minh bạch việc tải tạm 24 giờ khi tạo mã QR.
@@ -80,7 +80,7 @@ npm run dev:full
 | `npm run build` | Frontend | Build bundle tĩnh + CSS Tailwind v4 vào `dist/` |
 | `npm run server:dev` | Backend | Chạy Express bằng `tsx watch src/index.ts` |
 | `npm run server:build` | Backend | Biên dịch TypeScript backend vào `server/dist/` |
-| `npm run server:seed` | Backend | Seed 37 chi nhánh, 18 concept, 5 chiến dịch, 45 frame, 5 booking, 1 admin bcrypt |
+| `npm run server:seed` | Backend | Seed 37 chi nhánh, 23 concept, 5 chiến dịch, 45 frame, 5 booking, 1 admin bcrypt |
 | `npm run lint` | Root | Chạy ESLint trên toàn bộ dự án |
 | `npm test` | Frontend | Chạy Vitest + React Testing Library (`src/__tests__/`) |
 | `npm run server:test` | Backend | Chạy Vitest + Supertest (`server/src/__tests__/`) |

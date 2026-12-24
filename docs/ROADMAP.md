@@ -23,7 +23,7 @@ Cập nhật ngày `2026-12-24` sau khi hoàn thành **Photo Palette Season 2** 
 
 | Trạng thái | Hạng mục | Vị trí liên quan | Ghi chú hoàn thành / hướng xử lý |
 | :---: | :--- | :--- | :--- |
-| [x] | **Đồng bộ số lượng chi nhánh (`24` → `37`) & chỉ số động** | `Footer.tsx`, `Stats.tsx`, `CustomerBookingModal.tsx`, `Admin*.tsx` | Đọc động từ state (`37` chi nhánh, `3` Photo Palette+, `4` Selfbooth, `18` concept, `45` khung) |
+| [x] | **Đồng bộ số lượng chi nhánh (`24` → `37`) & chỉ số động** | `Footer.tsx`, `Stats.tsx`, `CustomerBookingModal.tsx`, `Admin*.tsx` | Đọc động từ state (`37` chi nhánh, `3` Photo Palette+, `4` Selfbooth, `23` concept, `45` khung) |
 | [x] | **Loại bỏ tài nguyên lỗi `HTTP 402` và thiếu `/og-image.jpg`** | `Background3D.tsx` (đã xóa), `index.html` | Đã gỡ `noise.svg` ngoài và trỏ `og:image` sang `/logo.jpeg` |
 | [x] | **Sửa lệch danh mục & typo trong dữ liệu Frame** | `FrameSelectionModal.tsx`, `AdminFramesPage.tsx`, `frames.ts`, `seed.ts` | Sinh danh mục động từ `frames`, thêm `GENERAL`/`CHRISTMAS`, sửa hiển thị `Lucky Clover Manifest` |
 | [x] | **Sửa sai lệch copy & markdown lộ ở UI** | `GalleryPage.tsx`, `AdminSettingsPage.tsx`, `PrivacyPolicyPage.tsx` | Đổi `PosePalette` → `Photo Palette`, gỡ markdown `*...*`, sửa dấu câu `/privacy` |
@@ -43,7 +43,7 @@ Cập nhật ngày `2026-12-24` sau khi hoàn thành **Photo Palette Season 2** 
 | [x] | **Lưu trữ bền vững cho `/api/share`** | Chuyển từ in-memory `Map` sang đĩa (`server/uploads/shares/`) + bảng SQLite `ShareSession` (TTL 24h, dọn tự động lúc khởi động & mỗi 30 phút) |
 | [x] | **Sẵn sàng deploy tách Frontend/Backend** | Hỗ trợ `VITE_API_URL` & `VITE_PUBLIC_SHARE_URL` trong `.env.example` và `src/services/api.ts` |
 | [x] | **Căn chỉnh `@types/express`** | Đã chuyển `@types/express` về `^4.17.21` khớp `express: ^4.21.2` |
-| [x] | **Bộ kiểm thử tự động Vitest + Supertest** | Frontend: `12/12` tests (3 file: `filters`, `imageExport`, `FrameSelectionModal`). Backend: `13/13` tests (4 file: `auth`, `bookings`, `concepts-campaigns`, `shares`). |
+| [x] | **Bộ kiểm thử tự động Vitest + Supertest** | Frontend: `18/18` tests (4 file: `filters`, `imageExport`, `FrameSelectionModal`, `sceneMath`). Backend: `13/13` tests (4 file: `auth`, `bookings`, `concepts-campaigns`, `shares`). |
 | [x] | **Validation, Error Handler & Rate Limiting** | Zod v4 validation, `errorHandler.ts` tập trung, `express-rate-limit` và graceful shutdown |
 | [ ] | **CI GitHub Actions** | Thiết lập workflow tự động chạy `lint`, `build`, `server:build`, `test`, `server:test` khi push/PR |
 | [ ] | **Chuyển SQLite → PostgreSQL & Prisma Migrate** | Dành cho triển khai production nhiều instance |
@@ -56,7 +56,10 @@ Cập nhật ngày `2026-12-24` sau khi hoàn thành **Photo Palette Season 2** 
 | :---: | :--- | :--- |
 | [x] | **Editorial Scrapbook Season 2 Redesign + `DESIGN.md`** | Tái thiết kế toàn diện `#FAF8F5` + `#8B1E28` + Winter Frost, zero AI-slop (không blob/glow/pulse/emoji/gradient text/fake avatar) |
 | [x] | **Bộ lọc màu & layout mới (`6-cut`, `9-cut`)** | Thêm `GRID_3X2` (`6-cut`), `GRID_3X3` (`9-cut`), 5 filter presets (`original`, `film-warm`, `bw-classic`, `cool-winter`, `vintage-red`) và 5 frame SVG Season 2 |
+| [x] | **Nền ảnh 3D chuyển động theo cuộn (Three.js) & tối ưu LCP Hero** | `ThreePhotoBackdrop.tsx` tách chunk lazy (tắt `< 768px`, idle sleep, `prefers-reduced-motion`); `Hero.tsx` đặt `fetchPriority="high"` & `decoding="sync"` cho ảnh đầu |
+| [ ] | **Đồng bộ ảnh người thật & hình hoạt hình `@posepalette_vn`** | Chờ ảnh bỏ vào `src/assets/posepalette/gallery/` (cho `/gallery`) và `src/assets/posepalette/illustrations/` (cho nền 3D `ThreePhotoBackdrop.tsx`) |
 | [ ] | **Cập nhật địa chỉ thật #36 Quận 6 & #37 Cần Thơ** | Hiện đang là `"Đang cập nhật địa chỉ"`, có thể cập nhật trực tiếp trong Admin CMS sau khi truy cập Linktree chính thức |
+| [ ] | **Route code-splitting & tinh chỉnh font/LCP nâng cao** | Lazy-load cụm `/admin/*`, `/frames`; đo trace thực tế bằng Chrome DevTools MCP / Lighthouse |
 | [ ] | **Sticker/chữ ký, chụp lại từng tấm lẻ & tải từng ảnh gốc** | Mở rộng hậu kỳ Photobooth |
 | [ ] | **Chống trùng lịch & thông báo đặt chỗ** | Kiểm tra slot trống theo chi nhánh/giờ, gửi xác nhận qua email/Zalo |
 | [ ] | **Đa ngôn ngữ (VI / EN) & Docker** | Hỗ trợ khách quốc tế và đóng gói container full-stack |

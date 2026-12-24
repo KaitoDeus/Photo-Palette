@@ -57,6 +57,12 @@ Tổng hợp từ **75 commit** trong Git (`2026-02-04` → `2026-10-06`, tác g
 - **Photobooth & UX:** Pre-camera setup trước khi xin quyền camera, thêm layout `6-cut` (`GRID_3X2`) và `9-cut` (`GRID_3X3`), `5` bộ lọc màu, sửa các lỗi `AdminContext`, `CustomerBookingModal`, `SharePage`, `GalleryPage`, `PrivacyPolicyPage`, `ContactPage`, `Navbar` (`1015px`), `AboutPage` (`<select>` mũi tên đơn & placeholder bản đồ).
 - **Dọn file thừa & kiểm thử:** Xóa `Background3D.tsx`, `DesktopView.tsx`, `MobileView.tsx`, `ViewProps.ts`, `CustomDropdown.tsx` và 4 ảnh khung cũ. Bổ sung bộ test **Vitest + React Testing Library** (`12/12` PASS) và **Supertest** (`13/13` PASS).
 
+- **Giai đoạn 8b — Tinh gọn UI, Three.js 3D, Ảnh Instagram gốc & 112 commits (`2026-12-24`):**
+  - Tinh gọn copy/label toàn bộ section công khai (`DESIGN.md`), gắn 5 ảnh bìa gốc tháng 12/2026 từ `@photopalette_vn` vào `src/assets/campaigns/` kèm link `"Bài đăng gốc →"`.
+  - Bổ sung lớp nền ảnh 3D chuyển động theo cuộn bằng **Three.js thuần** (`ThreePhotoBackdrop.tsx`, chunk lazy riêng, tắt trên `< 768px`, idle sleep, `sceneMath.test.ts` → `18/18` frontend tests PASS).
+  - Tách 35 commit chuẩn Conventional Commits, nâng tổng lịch sử lên **`112` commits** trên `origin/main` (`2e1abaf`).
+  - Bổ sung 5 concept Story Highlights từ `@posepalette_vn` (`Full Body`, `Blue Sparkle`, `Candy Cloud`, `9 Cut`, `Fairy Garden` → **`23` concept**), chú thích ngắn `Photo Palette+` trên `/about`, ghi nguồn `@photopalette_vn` & `@posepalette_vn` ở `/privacy`, và tối ưu LCP ảnh chính trên `Hero.tsx` (`fetchPriority="high"`, `decoding="sync"`).
+
 ---
 
 ## Quyết định kỹ thuật đáng chú ý (ADR tóm tắt)
