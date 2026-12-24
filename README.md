@@ -121,6 +121,7 @@ npm run dev:full
 - [docs/HISTORY.md](docs/HISTORY.md) — Lịch sử phát triển & các quyết định kỹ thuật
 - [docs/PROCESS.md](docs/PROCESS.md) — Quy trình phát triển, QA và vận hành
 - [docs/DEPLOY.md](docs/DEPLOY.md) — Triển khai Docker Compose, PostgreSQL & webhook thông báo
+- [docs/AI_SKILLS.md](docs/AI_SKILLS.md) — Danh sách AI skills & plugin cục bộ (tải riêng khi clone)
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Danh sách đã hoàn thành và backlog tiếp theo
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md)
 

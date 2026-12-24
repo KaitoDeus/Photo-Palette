@@ -67,13 +67,10 @@ Desktop.ini
 *.sw?
 *~
 
-# Local overrides & AI runtime artifacts
+# Local overrides & AI agent skills/plugins (documented in docs/AI_SKILLS.md)
 *.local
 *.local.md
-!.agents/plugins/agy-fast/dist/
-.agents/skills/impeccable/scripts/bin/
-.agents/plugins/agy-fast/config.json
-.agents/plugins/agy-fast/.updater-state.json
+.agents/
 
 # Legacy local scripts
 /scripts
