@@ -1,7 +1,7 @@
-import { Frame } from "../photobooth/types";
-import { Branch } from "../../data/branches";
+import type { ServiceType } from "../../types/season2";
 
 export type BookingStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+export type BookingPackageType = "SMALL_70K" | "LARGE_100K" | "SELFBOOTH_120K";
 
 export interface Booking {
   id: string;
@@ -11,12 +11,13 @@ export interface Booking {
   customerEmail: string;
   branchId: number;
   branchName: string;
-  packageType: "SMALL_70K" | "LARGE_100K";
+  serviceType?: ServiceType;
+  packageType: BookingPackageType;
   bookingDate: string;
   timeSlot: string;
   status: BookingStatus;
   totalAmount: number;
-  notes?: string;
+  notes?: string | null;
   createdAt: string;
 }
 
@@ -24,15 +25,20 @@ export interface AdminUser {
   id: string;
   username: string;
   name: string;
-  role: "SUPER_ADMIN" | "MANAGER";
+  role: "SUPER_ADMIN" | "MANAGER" | string;
   avatar: string;
 }
 
 export interface AdminStats {
   totalFrames: number;
   totalBranches: number;
+  totalSelfboothBranches?: number;
+  totalPlusBranches?: number;
+  totalRoomConcepts?: number;
+  activeCampaigns?: number;
   totalBookings: number;
   todayBookings: number;
+  completedBookings?: number;
   estimatedRevenue: number;
   popularCategory: string;
 }

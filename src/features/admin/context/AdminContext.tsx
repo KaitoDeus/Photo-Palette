@@ -1,41 +1,83 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Frame } from "../../photobooth/types";
 import { FRAMES } from "../../photobooth/data/frames";
 import { Branch, BRANCHES } from "../../../data/branches";
-import { Booking, BookingStatus, AdminUser, AdminStats } from "../types";
+import {
+  DEFAULT_CAMPAIGNS,
+  DEFAULT_CONCEPTS,
+} from "../../../data/season2Defaults";
+import { Campaign, RoomConcept } from "../../../types/season2";
+import { AdminStats, Booking, BookingStatus } from "../types";
 import { DEFAULT_BOOKINGS } from "../data/defaultBookings";
-import { api } from "../../../services/api";
+import { api, BranchPayload, ConceptPayload } from "../../../services/api";
+import { useAuth } from "./AuthContext";
 
 interface AdminContextType {
-  // Auth
-  user: AdminUser | null;
-  isAuthenticated: boolean;
-  login: (pinOrPass: string, username?: string) => boolean;
-  logout: () => void;
-
   // Backend Sync Status
   isServerConnected: boolean;
   refreshFromBackend: () => Promise<void>;
 
   // Frames
   frames: Frame[];
-  addFrame: (frame: Frame) => Promise<void>;
-  updateFrame: (id: string, frame: Partial<Frame>) => Promise<void>;
-  deleteFrame: (id: string) => Promise<void>;
+  addFrame: (frame: Frame) => Promise<{ ok: boolean; message?: string }>;
+  updateFrame: (
+    id: string,
+    frame: Partial<Frame>,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  deleteFrame: (id: string) => Promise<{ ok: boolean; message?: string }>;
   resetFrames: () => void;
 
   // Branches
   branches: Branch[];
-  addBranch: (branch: Omit<Branch, "id">) => Promise<void>;
-  updateBranch: (id: number, branch: Partial<Branch>) => Promise<void>;
-  deleteBranch: (id: number) => Promise<void>;
+  addBranch: (
+    branch: BranchPayload,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  updateBranch: (
+    id: number,
+    branch: Partial<BranchPayload>,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  deleteBranch: (id: number) => Promise<{ ok: boolean; message?: string }>;
   resetBranches: () => void;
+
+  // Room Concepts (Season 2)
+  concepts: RoomConcept[];
+  addConcept: (
+    concept: ConceptPayload,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  updateConcept: (
+    id: string,
+    concept: Partial<ConceptPayload>,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  deleteConcept: (id: string) => Promise<{ ok: boolean; message?: string }>;
+
+  // Campaigns (Season 2)
+  campaigns: Campaign[];
+  addCampaign: (
+    campaign: Campaign,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  updateCampaign: (
+    id: string,
+    campaign: Partial<Campaign>,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  deleteCampaign: (id: string) => Promise<{ ok: boolean; message?: string }>;
 
   // Bookings
   bookings: Booking[];
-  addBooking: (booking: Omit<Booking, "id" | "code" | "createdAt">) => Promise<void>;
-  updateBookingStatus: (id: string, status: BookingStatus) => Promise<void>;
-  deleteBooking: (id: string) => Promise<void>;
+  addBooking: (
+    booking: Omit<Booking, "id" | "code" | "createdAt">,
+  ) => Promise<{ ok: boolean; data?: Booking; message?: string }>;
+  updateBookingStatus: (
+    id: string,
+    status: BookingStatus,
+  ) => Promise<{ ok: boolean; message?: string }>;
+  deleteBooking: (id: string) => Promise<{ ok: boolean; message?: string }>;
   resetBookings: () => void;
 
   // System Stats & Backup
@@ -45,342 +87,392 @@ interface AdminContextType {
   resetAllData: () => void;
 }
 
-const STORAGE_KEY_AUTH = "photo_palette_admin_auth";
-const STORAGE_KEY_FRAMES = "photo_palette_admin_frames";
-const STORAGE_KEY_BRANCHES = "photo_palette_admin_branches";
-const STORAGE_KEY_BOOKINGS = "photo_palette_admin_bookings";
+const STORAGE_KEY_FRAMES = "photo_palette_admin_frames_v2";
+const STORAGE_KEY_BRANCHES = "photo_palette_admin_branches_v2";
+const STORAGE_KEY_CONCEPTS = "photo_palette_admin_concepts_v2";
+const STORAGE_KEY_CAMPAIGNS = "photo_palette_admin_campaigns_v2";
+const STORAGE_KEY_BOOKINGS = "photo_palette_admin_bookings_v2";
+
+const FRAME_ALIAS_MAP: Record<string, string> = {
+  "starlight-glow": "hidden-in-starlight",
+  "starlight-glow-grid": "hidden-in-starlight-grid",
+  "hoa-xuan": "hoaxuan",
+  "hoa-xuan-grid": "hoaxuan-grid",
+};
+
+function hydrateServerFrames(serverFrames: Frame[]): Frame[] {
+  const localMap = new Map<string, Frame>();
+  FRAMES.forEach((f) => localMap.set(f.id, f));
+
+  const seen = new Set<string>();
+  const hydrated: Frame[] = [];
+
+  serverFrames.forEach((serverFrame) => {
+    const resolvedId = FRAME_ALIAS_MAP[serverFrame.id] || serverFrame.id;
+    if (seen.has(resolvedId)) return;
+    seen.add(resolvedId);
+
+    const local = localMap.get(resolvedId);
+    hydrated.push({
+      ...serverFrame,
+      id: resolvedId,
+      category: serverFrame.category || local?.category || "GENERAL",
+      overlayImage: serverFrame.overlayImage || local?.overlayImage,
+      customMetrics: serverFrame.customMetrics || local?.customMetrics,
+    });
+  });
+
+  // Intentionally trust the server's list so deleted built-in frames stay deleted.
+  return hydrated;
+}
+
+function readStorageArray<T>(key: string, fallback: T[]): T[] {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed as T[];
+    }
+  } catch {
+    // ignore corrupted storage
+  }
+  return fallback;
+}
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
-export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // 1. Auth State
-  const [user, setUser] = useState<AdminUser | null>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_AUTH);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const { isAuthenticated } = useAuth();
+  const [isServerConnected, setIsServerConnected] = useState(false);
 
-  const isAuthenticated = useMemo(() => user !== null, [user]);
-
-  const login = (pinOrPass: string, username = "admin"): boolean => {
-    if (["admin", "admin123", "123456", "palette"].includes(pinOrPass.trim())) {
-      const adminUser: AdminUser = {
-        id: "admin-1",
-        username,
-        name: "Quản Trị Viên",
-        role: "SUPER_ADMIN",
-        avatar: "/logo.jpeg",
-      };
-      setUser(adminUser);
-      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(adminUser));
-      return true;
-    }
-    return false;
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem(STORAGE_KEY_AUTH);
-  };
-
-  // 2. Server Connection State
-  const [isServerConnected, setIsServerConnected] = useState<boolean>(false);
-
-  // 3. Frames State
   const [frames, setFrames] = useState<Frame[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_FRAMES);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const localMap = new Map<string, Frame>();
-          FRAMES.forEach((f) => localMap.set(f.id, f));
-
-          const aliasMap: Record<string, string> = {
-            "starlight-glow": "hidden-in-starlight",
-            "starlight-glow-grid": "hidden-in-starlight-grid",
-            "hoa-xuan": "hoaxuan",
-            "hoa-xuan-grid": "hoaxuan-grid",
-          };
-
-          const sanitized: Frame[] = [];
-          const seen = new Set<string>();
-
-          parsed.forEach((item: Frame) => {
-            const resolvedId = aliasMap[item.id] || item.id;
-            if (seen.has(resolvedId)) return;
-            seen.add(resolvedId);
-
-            const local = localMap.get(resolvedId);
-            const overlay = item.overlayImage || local?.overlayImage;
-            if (overlay || local) {
-              sanitized.push({
-                ...item,
-                id: resolvedId,
-                overlayImage: overlay,
-                customMetrics: item.customMetrics || local?.customMetrics,
-              });
-            }
-          });
-
-          // Ensure all built-in FRAMES are included
-          FRAMES.forEach((local) => {
-            if (!seen.has(local.id)) {
-              seen.add(local.id);
-              sanitized.push(local);
-            }
-          });
-
-          return sanitized.length > 0 ? sanitized : FRAMES;
-        }
-      }
-      return FRAMES;
-    } catch {
-      return FRAMES;
-    }
+    const stored = readStorageArray<Frame>(STORAGE_KEY_FRAMES, []);
+    return stored.length > 0 ? hydrateServerFrames(stored) : FRAMES;
   });
 
+  const [branches, setBranches] = useState<Branch[]>(() =>
+    readStorageArray<Branch>(STORAGE_KEY_BRANCHES, BRANCHES),
+  );
+
+  const [concepts, setConcepts] = useState<RoomConcept[]>(() =>
+    readStorageArray<RoomConcept>(STORAGE_KEY_CONCEPTS, DEFAULT_CONCEPTS),
+  );
+
+  const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
+    readStorageArray<Campaign>(STORAGE_KEY_CAMPAIGNS, DEFAULT_CAMPAIGNS),
+  );
+
+  const [bookings, setBookings] = useState<Booking[]>(() =>
+    readStorageArray<Booking>(STORAGE_KEY_BOOKINGS, DEFAULT_BOOKINGS),
+  );
+
+  // Persist non-sensitive catalogs safely
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_FRAMES, JSON.stringify(frames));
+    try {
+      localStorage.setItem(STORAGE_KEY_FRAMES, JSON.stringify(frames));
+    } catch {
+      // ignore quota
+    }
   }, [frames]);
 
-  // 4. Branches State
-  const [branches, setBranches] = useState<Branch[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_BRANCHES);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= BRANCHES.length) {
-          return parsed;
-        }
-      }
-      return BRANCHES;
-    } catch {
-      return BRANCHES;
-    }
-  });
-
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_BRANCHES, JSON.stringify(branches));
+    try {
+      localStorage.setItem(STORAGE_KEY_BRANCHES, JSON.stringify(branches));
+    } catch {
+      // ignore quota
+    }
   }, [branches]);
 
-  // 5. Bookings State
-  const [bookings, setBookings] = useState<Booking[]>(() => {
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_BOOKINGS);
-      return saved ? JSON.parse(saved) : DEFAULT_BOOKINGS;
+      localStorage.setItem(STORAGE_KEY_CONCEPTS, JSON.stringify(concepts));
     } catch {
-      return DEFAULT_BOOKINGS;
+      // ignore quota
     }
-  });
+  }, [concepts]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(bookings));
+    try {
+      localStorage.setItem(STORAGE_KEY_CAMPAIGNS, JSON.stringify(campaigns));
+    } catch {
+      // ignore quota
+    }
+  }, [campaigns]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(bookings));
+    } catch {
+      // ignore quota
+    }
   }, [bookings]);
 
-  // Sync data from Backend Server on initialization
   const refreshFromBackend = useCallback(async () => {
     try {
-      const [branchRes, frameRes, bookingRes] = await Promise.all([
+      const [branchRes, frameRes, conceptRes, campaignRes] = await Promise.all([
         api.branches.getAll(),
         api.frames.getAll(),
-        api.bookings.getAll(),
+        api.concepts.getAll(),
+        api.campaigns.getAll({ includeInactive: isAuthenticated }),
       ]);
 
       let connected = false;
-
-      if (branchRes.success && branchRes.data && branchRes.data.length > 0) {
+      if (branchRes.success && Array.isArray(branchRes.data)) {
         setBranches(branchRes.data);
         connected = true;
       }
-      if (frameRes.success && frameRes.data && frameRes.data.length > 0) {
-        // Merge server frames with built-in FRAMES to preserve overlayImage assets and metrics
-        const localFrameMap = new Map<string, Frame>();
-        FRAMES.forEach((f) => localFrameMap.set(f.id, f));
-
-        const aliasMap: Record<string, string> = {
-          "starlight-glow": "hidden-in-starlight",
-          "starlight-glow-grid": "hidden-in-starlight-grid",
-          "hoa-xuan": "hoaxuan",
-          "hoa-xuan-grid": "hoaxuan-grid",
-        };
-
-        const mergedFrames: Frame[] = [];
-        const seenIds = new Set<string>();
-
-        frameRes.data.forEach((serverFrame) => {
-          const resolvedId = aliasMap[serverFrame.id] || serverFrame.id;
-          if (seenIds.has(resolvedId)) return;
-          seenIds.add(resolvedId);
-
-          const local = localFrameMap.get(resolvedId);
-          const overlay = serverFrame.overlayImage || local?.overlayImage;
-          if (overlay || local) {
-            mergedFrames.push({
-              ...serverFrame,
-              id: resolvedId,
-              overlayImage: overlay,
-              customMetrics: serverFrame.customMetrics || local?.customMetrics,
-            });
-          }
-        });
-
-        // Append any built-in FRAMES not in server response
-        FRAMES.forEach((local) => {
-          if (!seenIds.has(local.id)) {
-            seenIds.add(local.id);
-            mergedFrames.push(local);
-          }
-        });
-
-        setFrames(mergedFrames);
+      if (frameRes.success && Array.isArray(frameRes.data)) {
+        setFrames(hydrateServerFrames(frameRes.data));
         connected = true;
       }
-      if (bookingRes.success && bookingRes.data) {
-        setBookings(bookingRes.data);
+      if (conceptRes.success && Array.isArray(conceptRes.data)) {
+        setConcepts(conceptRes.data);
         connected = true;
+      }
+      if (campaignRes.success && Array.isArray(campaignRes.data)) {
+        setCampaigns(campaignRes.data);
+        connected = true;
+      }
+
+      if (isAuthenticated) {
+        const bookingRes = await api.bookings.getAll();
+        if (bookingRes.success && Array.isArray(bookingRes.data)) {
+          setBookings(bookingRes.data);
+          connected = true;
+        }
       }
 
       setIsServerConnected(connected);
     } catch {
       setIsServerConnected(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    refreshFromBackend();
+    const timer = window.setTimeout(() => {
+      void refreshFromBackend();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [refreshFromBackend]);
 
-  // --- Frame Operations ---
+  // --- Frame CRUD ---
   const addFrame = async (frame: Frame) => {
-    setFrames((prev) => [frame, ...prev]);
-    try {
-      await api.frames.create(frame);
-    } catch (err) {
-      console.warn("Could not sync frame creation to server:", err);
+    const res = await api.frames.create(frame);
+    if (res.success && res.data) {
+      const hydrated = hydrateServerFrames([res.data])[0];
+      setFrames((prev) => [hydrated, ...prev]);
+      return { ok: true };
     }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
+    setFrames((prev) => [frame, ...prev]);
+    return { ok: true, message: "Đã lưu tạm local (API offline)." };
   };
 
   const updateFrame = async (id: string, updatedFields: Partial<Frame>) => {
-    setFrames((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, ...updatedFields } : f))
-    );
-    try {
-      await api.frames.update(id, updatedFields);
-    } catch (err) {
-      console.warn("Could not sync frame update to server:", err);
+    const res = await api.frames.update(id, updatedFields);
+    if (res.success && res.data) {
+      const hydrated = hydrateServerFrames([res.data])[0];
+      setFrames((prev) => prev.map((f) => (f.id === id ? hydrated : f)));
+      return { ok: true };
     }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
+    setFrames((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, ...updatedFields } : f)),
+    );
+    return { ok: true, message: "Đã cập nhật tạm local (API offline)." };
   };
 
   const deleteFrame = async (id: string) => {
+    const res = await api.frames.delete(id);
+    if (res.success) {
+      setFrames((prev) => prev.filter((f) => f.id !== id));
+      return { ok: true };
+    }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
     setFrames((prev) => prev.filter((f) => f.id !== id));
-    try {
-      await api.frames.delete(id);
-    } catch (err) {
-      console.warn("Could not sync frame deletion to server:", err);
+    return { ok: true };
+  };
+
+  const resetFrames = () => setFrames(FRAMES);
+
+  // --- Branch CRUD ---
+  const addBranch = async (branchData: BranchPayload) => {
+    const res = await api.branches.create(branchData);
+    if (res.success && res.data) {
+      setBranches((prev) => [...prev, res.data!]);
+      return { ok: true };
     }
-  };
-
-  const resetFrames = () => {
-    setFrames(FRAMES);
-    localStorage.setItem(STORAGE_KEY_FRAMES, JSON.stringify(FRAMES));
-  };
-
-  // --- Branch Operations ---
-  const addBranch = async (branchData: Omit<Branch, "id">) => {
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
     const maxId = branches.length > 0 ? Math.max(...branches.map((b) => b.id)) : 0;
-    const tempBranch: Branch = { ...branchData, id: maxId + 1 };
-    setBranches((prev) => [tempBranch, ...prev]);
-
-    try {
-      const res = await api.branches.create(branchData);
-      if (res.success && res.data) {
-        setBranches((prev) =>
-          prev.map((b) => (b.id === tempBranch.id ? res.data! : b))
-        );
-      }
-    } catch (err) {
-      console.warn("Could not sync branch creation to server:", err);
-    }
+    setBranches((prev) => [...prev, { ...branchData, id: maxId + 1 }]);
+    return { ok: true, message: "Đã lưu tạm local (API offline)." };
   };
 
-  const updateBranch = async (id: number, updatedFields: Partial<Branch>) => {
-    setBranches((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, ...updatedFields } : b))
-    );
-    try {
-      await api.branches.update(id, updatedFields);
-    } catch (err) {
-      console.warn("Could not sync branch update to server:", err);
+  const updateBranch = async (
+    id: number,
+    updatedFields: Partial<BranchPayload>,
+  ) => {
+    const res = await api.branches.update(id, updatedFields);
+    if (res.success && res.data) {
+      setBranches((prev) => prev.map((b) => (b.id === id ? res.data! : b)));
+      return { ok: true };
     }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
+    setBranches((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, ...updatedFields } : b)),
+    );
+    return { ok: true };
   };
 
   const deleteBranch = async (id: number) => {
-    setBranches((prev) => prev.filter((b) => b.id !== id));
-    try {
-      await api.branches.delete(id);
-    } catch (err) {
-      console.warn("Could not sync branch deletion to server:", err);
+    const res = await api.branches.delete(id);
+    if (res.success) {
+      setBranches((prev) => prev.filter((b) => b.id !== id));
+      return { ok: true };
     }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
+    setBranches((prev) => prev.filter((b) => b.id !== id));
+    return { ok: true };
   };
 
-  const resetBranches = () => {
-    setBranches(BRANCHES);
-    localStorage.setItem(STORAGE_KEY_BRANCHES, JSON.stringify(BRANCHES));
+  const resetBranches = () => setBranches(BRANCHES);
+
+  // --- Room Concept CRUD ---
+  const addConcept = async (conceptData: ConceptPayload) => {
+    const res = await api.concepts.create(conceptData);
+    if (res.success && res.data) {
+      setConcepts((prev) => [...prev, res.data!]);
+      await refreshFromBackend();
+      return { ok: true };
+    }
+    return { ok: false, message: res.message };
   };
 
-  // --- Booking Operations ---
-  const addBooking = async (bookingData: Omit<Booking, "id" | "code" | "createdAt">) => {
-    const timestamp = Date.now().toString().slice(-4);
-    const tempBooking: Booking = {
+  const updateConcept = async (
+    id: string,
+    updatedFields: Partial<ConceptPayload>,
+  ) => {
+    const res = await api.concepts.update(id, updatedFields);
+    if (res.success && res.data) {
+      setConcepts((prev) => prev.map((c) => (c.id === id ? res.data! : c)));
+      await refreshFromBackend();
+      return { ok: true };
+    }
+    return { ok: false, message: res.message };
+  };
+
+  const deleteConcept = async (id: string) => {
+    const res = await api.concepts.delete(id);
+    if (res.success) {
+      setConcepts((prev) => prev.filter((c) => c.id !== id));
+      await refreshFromBackend();
+      return { ok: true };
+    }
+    return { ok: false, message: res.message };
+  };
+
+  // --- Campaign CRUD ---
+  const addCampaign = async (campaign: Campaign) => {
+    const res = await api.campaigns.create(campaign);
+    if (res.success && res.data) {
+      setCampaigns((prev) => [res.data!, ...prev]);
+      return { ok: true };
+    }
+    return { ok: false, message: res.message };
+  };
+
+  const updateCampaign = async (
+    id: string,
+    updatedFields: Partial<Campaign>,
+  ) => {
+    const res = await api.campaigns.update(id, updatedFields);
+    if (res.success && res.data) {
+      setCampaigns((prev) => prev.map((c) => (c.id === id ? res.data! : c)));
+      return { ok: true };
+    }
+    return { ok: false, message: res.message };
+  };
+
+  const deleteCampaign = async (id: string) => {
+    const res = await api.campaigns.delete(id);
+    if (res.success) {
+      setCampaigns((prev) => prev.filter((c) => c.id !== id));
+      return { ok: true };
+    }
+    return { ok: false, message: res.message };
+  };
+
+  // --- Booking CRUD (returns real server code PAL-XXXX) ---
+  const addBooking = async (
+    bookingData: Omit<Booking, "id" | "code" | "createdAt">,
+  ) => {
+    const res = await api.bookings.create(bookingData);
+    if (res.success && res.data) {
+      setBookings((prev) => [res.data!, ...prev]);
+      return { ok: true, data: res.data };
+    }
+    if (res.status && res.status >= 400 && res.status < 500) {
+      return { ok: false, message: res.message };
+    }
+    const fallbackBooking: Booking = {
       ...bookingData,
       id: `bk-${Date.now()}`,
-      code: `BK-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}-${timestamp}`,
+      code: `LOCAL-${Date.now().toString().slice(-4)}`,
       createdAt: new Date().toISOString(),
     };
-    setBookings((prev) => [tempBooking, ...prev]);
-
-    try {
-      const res = await api.bookings.create(bookingData);
-      if (res.success && res.data) {
-        setBookings((prev) =>
-          prev.map((b) => (b.id === tempBooking.id ? res.data! : b))
-        );
-      }
-    } catch (err) {
-      console.warn("Could not sync booking creation to server:", err);
-    }
+    setBookings((prev) => [fallbackBooking, ...prev]);
+    return {
+      ok: true,
+      data: fallbackBooking,
+      message: "Đã lưu tạm trên trình duyệt (API chưa kết nối).",
+    };
   };
 
   const updateBookingStatus = async (id: string, status: BookingStatus) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status } : b))
-    );
-    try {
-      await api.bookings.updateStatus(id, status);
-    } catch (err) {
-      console.warn("Could not sync booking status to server:", err);
+    const res = await api.bookings.updateStatus(id, status);
+    if (res.success && res.data) {
+      setBookings((prev) => prev.map((b) => (b.id === id ? res.data! : b)));
+      return { ok: true };
     }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
+    setBookings((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, status } : b)),
+    );
+    return { ok: true };
   };
 
   const deleteBooking = async (id: string) => {
-    setBookings((prev) => prev.filter((b) => b.id !== id));
-    try {
-      await api.bookings.delete(id);
-    } catch (err) {
-      console.warn("Could not sync booking deletion to server:", err);
+    const res = await api.bookings.delete(id);
+    if (res.success) {
+      setBookings((prev) => prev.filter((b) => b.id !== id));
+      return { ok: true };
     }
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: res.message };
+    }
+    setBookings((prev) => prev.filter((b) => b.id !== id));
+    return { ok: true };
   };
 
-  const resetBookings = () => {
-    setBookings(DEFAULT_BOOKINGS);
-    localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(DEFAULT_BOOKINGS));
-  };
+  const resetBookings = () => setBookings(DEFAULT_BOOKINGS);
 
-  // 6. Statistics Calculation
+  // --- Statistics ---
   const stats: AdminStats = useMemo(() => {
     const today = new Date().toISOString().split("T")[0];
     const todayCount = bookings.filter((b) => b.bookingDate === today).length;
@@ -390,9 +482,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const categoryCount: Record<string, number> = {};
     frames.forEach((f) => {
-      categoryCount[f.category] = (categoryCount[f.category] || 0) + 1;
+      const cat = f.category || "GENERAL";
+      categoryCount[cat] = (categoryCount[cat] || 0) + 1;
     });
-    let topCat = "LOVE";
+    let topCat = "GENERAL";
     let max = 0;
     Object.entries(categoryCount).forEach(([cat, count]) => {
       if (count > max) {
@@ -404,34 +497,45 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return {
       totalFrames: frames.length,
       totalBranches: branches.length,
+      totalSelfboothBranches: branches.filter((b) =>
+        b.serviceTypes?.includes("SELFBOOTH"),
+      ).length,
+      totalPlusBranches: branches.filter((b) => b.tier === "PLUS").length,
+      totalRoomConcepts: concepts.length,
+      activeCampaigns: campaigns.filter((c) => c.isActive).length,
       totalBookings: bookings.length,
       todayBookings: todayCount,
       estimatedRevenue: revenue,
       popularCategory: topCat,
     };
-  }, [frames, branches, bookings]);
+  }, [frames, branches, concepts, campaigns, bookings]);
 
-  // 7. Backup & Import
-  const exportAllData = () => {
-    const payload = {
-      version: "1.0",
-      exportedAt: new Date().toISOString(),
-      frames,
-      branches,
-      bookings,
-    };
-    return JSON.stringify(payload, null, 2);
-  };
+  const exportAllData = () =>
+    JSON.stringify(
+      {
+        version: "2.0",
+        season: "Season 2",
+        exportedAt: new Date().toISOString(),
+        frames,
+        branches,
+        concepts,
+        campaigns,
+        bookings,
+      },
+      null,
+      2,
+    );
 
   const importAllData = (jsonData: string): boolean => {
     try {
       const parsed = JSON.parse(jsonData);
       if (Array.isArray(parsed.frames)) setFrames(parsed.frames);
       if (Array.isArray(parsed.branches)) setBranches(parsed.branches);
+      if (Array.isArray(parsed.concepts)) setConcepts(parsed.concepts);
+      if (Array.isArray(parsed.campaigns)) setCampaigns(parsed.campaigns);
       if (Array.isArray(parsed.bookings)) setBookings(parsed.bookings);
       return true;
-    } catch (e) {
-      console.error("Failed to import data:", e);
+    } catch {
       return false;
     }
   };
@@ -439,16 +543,14 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const resetAllData = () => {
     resetFrames();
     resetBranches();
+    setConcepts(DEFAULT_CONCEPTS);
+    setCampaigns(DEFAULT_CAMPAIGNS);
     resetBookings();
   };
 
   return (
     <AdminContext.Provider
       value={{
-        user,
-        isAuthenticated,
-        login,
-        logout,
         isServerConnected,
         refreshFromBackend,
         frames,
@@ -461,6 +563,14 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateBranch,
         deleteBranch,
         resetBranches,
+        concepts,
+        addConcept,
+        updateConcept,
+        deleteConcept,
+        campaigns,
+        addCampaign,
+        updateCampaign,
+        deleteCampaign,
         bookings,
         addBooking,
         updateBookingStatus,
@@ -478,9 +588,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 };
 
 export const useAdmin = () => {
-  const context = useContext(AdminContext);
-  if (!context) {
+  const ctx = useContext(AdminContext);
+  if (!ctx) {
     throw new Error("useAdmin must be used within an AdminProvider");
   }
-  return context;
+  return ctx;
 };
