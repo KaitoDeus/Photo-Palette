@@ -122,13 +122,13 @@ export const AdminConceptsPage: React.FC = () => {
                   <div className="font-semibold text-sm text-ink truncate">
                     {c.name}
                   </div>
-                  <div className="font-mono-meta text-[10px] text-meta">
+                  <div className="font-mono-meta text-[11px] text-meta">
                     {c.season || "SIGNATURE"}
                   </div>
                 </div>
               </div>
               <span
-                className={`font-mono-meta text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
+                className={`font-mono-meta text-[11px] px-1.5 py-0.5 rounded shrink-0 ${
                   c.serviceType === "SELFBOOTH"
                     ? "bg-frost text-frost-ink"
                     : "bg-subtle text-muted"

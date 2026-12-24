@@ -132,12 +132,12 @@ export const AdminCampaignsPage: React.FC = () => {
                   {c.type}
                 </span>
                 {c.isFeatured && (
-                  <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-frost text-frost-ink">
+                  <span className="font-mono-meta text-[11px] px-1.5 py-0.5 rounded bg-frost text-frost-ink">
                     featured
                   </span>
                 )}
                 {!c.isActive && (
-                  <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-subtle text-meta">
+                  <span className="font-mono-meta text-[11px] px-1.5 py-0.5 rounded bg-subtle text-meta">
                     hidden
                   </span>
                 )}

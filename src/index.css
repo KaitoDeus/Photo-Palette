@@ -144,6 +144,13 @@ body {
   outline-offset: 2px;
 }
 
+/* Accessible placeholder contrast (>= 4.5:1 on #FAF8F5 and #FFFFFF) */
+input::placeholder,
+textarea::placeholder {
+  color: #57534e;
+  opacity: 1;
+}
+
 /* Small screen readability */
 @media (max-width: 380px) {
   html {

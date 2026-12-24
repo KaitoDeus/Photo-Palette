@@ -315,7 +315,7 @@ export const AdminFramesPage: React.FC = () => {
                   </td>
                   <td className="py-2.5 px-4 whitespace-nowrap">
                     <span
-                      className={`font-mono-meta text-[10px] px-1.5 py-0.5 rounded ${
+                      className={`font-mono-meta text-[11px] px-1.5 py-0.5 rounded ${
                         f.serviceType === "SELFBOOTH"
                           ? "bg-frost text-frost-ink"
                           : "bg-subtle text-muted"
@@ -481,7 +481,7 @@ export const AdminFramesPage: React.FC = () => {
                     ["col", metricsColGap, setMetricsColGap],
                   ].map(([label, value, setter]) => (
                     <label key={label as string} className="block space-y-0.5">
-                      <span className="font-mono-meta text-[10px] text-meta">
+                      <span className="font-mono-meta text-[11px] text-meta">
                         {label as string}
                       </span>
                       <input

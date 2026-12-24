@@ -72,7 +72,7 @@ export const AdminLayout: React.FC = () => {
               <div className="font-semibold text-sm text-ink leading-tight">
                 Photo Palette
               </div>
-              <div className="font-mono-meta text-[10px] text-accent">
+              <div className="font-mono-meta text-[11px] text-accent">
                 (cms) season 2
               </div>
             </div>
@@ -106,7 +106,11 @@ export const AdminLayout: React.FC = () => {
                   <span>{item.name}</span>
                 </span>
                 {item.badge !== null && (
-                  <span className="font-mono-meta text-[11px] text-meta">
+                  <span
+                    className={`font-mono-meta text-[11px] ${
+                      isActive ? "text-accent" : "text-muted"
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
@@ -132,7 +136,7 @@ export const AdminLayout: React.FC = () => {
               <div className="text-xs font-semibold text-ink truncate">
                 {user?.name || "Admin"}
               </div>
-              <div className="font-mono-meta text-[10px] text-meta truncate">
+              <div className="font-mono-meta text-[11px] text-muted truncate">
                 {user?.username} · {user?.role}
               </div>
             </div>

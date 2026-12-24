@@ -189,15 +189,15 @@ export const AdminBranchesPage: React.FC = () => {
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div className="flex gap-1">
                       {b.tier === "PLUS" && (
-                        <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-accent text-white">
+                        <span className="font-mono-meta text-[11px] px-1.5 py-0.5 rounded bg-accent text-white">
                           plus
                         </span>
                       )}
-                      <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-subtle text-muted">
+                      <span className="font-mono-meta text-[11px] px-1.5 py-0.5 rounded bg-subtle text-muted">
                         photobooth
                       </span>
                       {b.serviceTypes?.includes("SELFBOOTH") && (
-                        <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-frost text-frost-ink">
+                        <span className="font-mono-meta text-[11px] px-1.5 py-0.5 rounded bg-frost text-frost-ink">
                           selfbooth
                         </span>
                       )}
