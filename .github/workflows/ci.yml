@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Lint, Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install server dependencies
+        run: npm --prefix server ci
+
+      - name: Prepare SQLite test database
+        env:
+          DATABASE_URL: file:./ci.db
+          ADMIN_SEED_USERNAME: admin
+          ADMIN_SEED_PASSWORD: change-me-ci-test
+        run: |
+          npm --prefix server run prisma:generate
+          npm --prefix server run prisma:push
+          npm --prefix server run prisma:seed
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Build server
+        run: npm --prefix server run build
+
+      - name: Run frontend unit tests
+        run: npm test
+
+      - name: Run server integration tests
+        env:
+          DATABASE_URL: file:./ci.db
+          JWT_SECRET: ci-test-jwt-secret-key-min-32-characters-long
+          ADMIN_SEED_USERNAME: admin
+          ADMIN_SEED_PASSWORD: change-me-ci-test
+          NODE_ENV: test
+        run: npm --prefix server test
