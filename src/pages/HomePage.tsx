@@ -1,12 +1,14 @@
 import React, { useEffect } from "react";
-import Hero from "../components/landing/Hero";
-import Gallery from "../components/landing/Gallery";
-import Pricing from "../components/landing/Pricing";
-import HowItWorks from "../components/landing/HowItWorks";
-import Testimonials from "../components/landing/Testimonials";
-import Stats from "../components/landing/Stats";
-import PhotoBooth from "../features/photobooth/PhotoBooth";
 import { useLocation } from "react-router-dom";
+import Hero from "../components/landing/Hero";
+import Stats from "../components/landing/Stats";
+import Season2Spotlight from "../components/landing/Season2Spotlight";
+import Gallery from "../components/landing/Gallery";
+import HowItWorks from "../components/landing/HowItWorks";
+import Pricing from "../components/landing/Pricing";
+import Testimonials from "../components/landing/Testimonials";
+import PhotoBooth from "../features/photobooth/PhotoBooth";
+import ThreeBackdropHost from "../components/three/ThreeBackdropHost";
 
 const HomePage: React.FC = () => {
   const { hash } = useLocation();
@@ -15,9 +17,10 @@ const HomePage: React.FC = () => {
     if (hash) {
       const element = document.getElementById(hash.replace("#", ""));
       if (element) {
-        setTimeout(() => {
+        const timer = window.setTimeout(() => {
           element.scrollIntoView({ behavior: "smooth" });
-        }, 100);
+        }, 80);
+        return () => window.clearTimeout(timer);
       }
     } else {
       window.scrollTo(0, 0);
@@ -25,14 +28,20 @@ const HomePage: React.FC = () => {
   }, [hash]);
 
   return (
-    <div className="bg-transparent overflow-x-hidden font-sans space-y-0">
-      <Hero />
-      <Stats />
-      <Gallery />
-      <HowItWorks />
-      <Pricing />
-      <Testimonials />
-      <PhotoBooth />
+    <div className="relative font-sans">
+      <ThreeBackdropHost />
+      <div className="relative z-10">
+        <Hero />
+        <Stats />
+        <Season2Spotlight />
+        <Gallery />
+        <HowItWorks />
+        <Pricing />
+        <Testimonials />
+      </div>
+      <div className="relative z-20">
+        <PhotoBooth />
+      </div>
     </div>
   );
 };
