@@ -1,25 +1,78 @@
-# Logs
-logs
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs (anchored so .agents/plugins/agy-fast/dist/ stays tracked)
+/dist/
+/dist-ssr/
+/server/dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!server/.env.example
+*.pem
+*.key
+
+# Databases (SQLite)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Logs & caches
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+.cache/
+.eslintcache
+.vite/
+coverage/
 
-node_modules
-dist
-dist-ssr
-*.local
+# Testing, temporary & local export artifacts
+tmp/
+temp/
+playwright-report/
+test-results/
+unslop-story/
+unslop/original.*
+photo-palette-backup-*.json
+*.tmp
+*.bak
 
-# Editor directories and files
+# Deployment
+.vercel/
+
+# Editor & OS files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
+Desktop.ini
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*~
+
+# Local overrides & AI runtime artifacts
+*.local
+*.local.md
+!.agents/plugins/agy-fast/dist/
+.agents/skills/impeccable/scripts/bin/
+.agents/plugins/agy-fast/config.json
+.agents/plugins/agy-fast/.updater-state.json
+
+# Legacy local scripts
 /scripts
