@@ -9,10 +9,12 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../common/Button";
+import { useI18n } from "../../i18n/I18nContext";
 
 const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { lang, toggleLang, t } = useI18n();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
@@ -27,20 +29,20 @@ const Navbar: React.FC = () => {
   }, [lastScrollY]);
 
   const desktopLinks = [
-    { name: "Trang chủ", path: "/" },
-    { name: "Chi nhánh", path: "/about" },
-    { name: "Kho Frame", path: "/frames" },
-    { name: "Ưu đãi", path: "/campaigns" },
-    { name: "Bộ sưu tập", path: "/gallery" },
-    { name: "Liên hệ", path: "/contact" },
+    { name: t("nav.home"), path: "/" },
+    { name: t("nav.branches"), path: "/about" },
+    { name: t("nav.frames"), path: "/frames" },
+    { name: t("nav.campaigns"), path: "/campaigns" },
+    { name: t("nav.gallery"), path: "/gallery" },
+    { name: t("nav.contact"), path: "/contact" },
   ];
 
   const mobileLinks = [
-    { name: "Trang chủ", path: "/", icon: <Home size={20} strokeWidth={1.6} /> },
-    { name: "Studio", path: "/about", icon: <MapPin size={20} strokeWidth={1.6} /> },
-    { name: "Frame", path: "/frames", icon: <Grid2x2 size={20} strokeWidth={1.6} /> },
-    { name: "Ưu đãi", path: "/campaigns", icon: <Ticket size={20} strokeWidth={1.6} /> },
-    { name: "Liên hệ", path: "/contact", icon: <Phone size={20} strokeWidth={1.6} /> },
+    { name: t("nav.home"), path: "/", icon: <Home size={20} strokeWidth={1.6} /> },
+    { name: t("nav.mobileStudio"), path: "/about", icon: <MapPin size={20} strokeWidth={1.6} /> },
+    { name: t("nav.mobileFrame"), path: "/frames", icon: <Grid2x2 size={20} strokeWidth={1.6} /> },
+    { name: t("nav.campaigns"), path: "/campaigns", icon: <Ticket size={20} strokeWidth={1.6} /> },
+    { name: t("nav.contact"), path: "/contact", icon: <Phone size={20} strokeWidth={1.6} /> },
   ];
 
   const handleOpenBooth = () => {
@@ -101,10 +103,18 @@ const Navbar: React.FC = () => {
             })}
           </nav>
 
-          <div className="shrink-0 flex items-center">
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label="Chuyển ngôn ngữ VI / EN"
+              className="px-2 py-1.5 rounded-lg border border-rule bg-paper hover:bg-subtle font-mono-meta text-[11px] font-medium text-muted hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {lang === "vi" ? "EN" : "VI"}
+            </button>
             <Button size="sm" onClick={handleOpenBooth}>
               <Camera size={15} strokeWidth={1.75} />
-              <span className="whitespace-nowrap">Chụp online</span>
+              <span className="whitespace-nowrap">{t("nav.shootOnline")}</span>
             </Button>
           </div>
         </div>

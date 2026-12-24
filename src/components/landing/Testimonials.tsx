@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Star } from "lucide-react";
+import { useI18n } from "../../i18n/I18nContext";
 
 const ALL_REVIEWS = [
   {
@@ -53,13 +54,14 @@ function getInitials(name: string): string {
 }
 
 const Testimonials: React.FC = () => {
+  const { t } = useI18n();
   const [displayedReviews] = useState(() => ALL_REVIEWS.slice(0, 3));
 
   return (
     <section id="testimonials" className="py-16 lg:py-20 bg-transparent border-b border-rule">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-8">
-          Khách hàng nói gì
+          {t("testimonials.title")}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

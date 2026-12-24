@@ -1,31 +1,29 @@
 import React from "react";
 import { Check } from "lucide-react";
+import { useI18n } from "../../i18n/I18nContext";
 
 const Pricing: React.FC = () => {
+  const { t } = useI18n();
   const packages = [
     {
-      name: "Size Nhỏ",
+      name: t("pricing.small"),
       price: "70.000",
       unit: "VND",
-      features: ["2 kiểu khung 1x4", "2 ảnh in giống nhau", "QR tải ảnh & video recap"],
+      features: [t("pricing.fSmall1"), t("pricing.fSmall2"), t("pricing.fQr")],
       accent: false,
     },
     {
-      name: "Size Lớn",
+      name: t("pricing.large"),
       price: "100.000",
       unit: "VND",
-      features: ["5 kiểu khung (có 6-cut)", "2 ảnh in giống nhau", "QR tải ảnh & video recap"],
+      features: [t("pricing.fLarge1"), t("pricing.fLarge2"), t("pricing.fQr")],
       accent: false,
     },
     {
-      name: "Selfbooth",
-      price: "Từ 120.000",
+      name: t("pricing.nineCut"),
+      price: "150.000",
       unit: "VND",
-      features: [
-        "Q1, Q7, Q10 và Cầu Giấy",
-        "Concept riêng theo phòng",
-        "Khung Selfbooth Retro",
-      ],
+      features: [t("pricing.fNine1"), t("pricing.fNine2"), t("pricing.fQr")],
       accent: true,
     },
   ];
@@ -34,7 +32,7 @@ const Pricing: React.FC = () => {
     <section id="pricing" className="py-16 lg:py-20 bg-surface/75 backdrop-blur-[2px] border-b border-rule">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-8">
-          Bảng giá
+          {t("pricing.title")}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Button from "../common/Button";
 import { useAdmin } from "../../features/admin/context/AdminContext";
+import { useI18n } from "../../i18n/I18nContext";
 import img1 from "../../assets/landing/hero_1.webp";
 import img2 from "../../assets/landing/hero_2.webp";
 import img3 from "../../assets/landing/hero_3.webp";
@@ -14,6 +15,7 @@ const HERO_IMAGES = [img1, img2, img3, img4, img5];
 const Hero: React.FC = () => {
   const navigate = useNavigate();
   const { branches } = useAdmin();
+  const { t } = useI18n();
   const [activeLayer, setActiveLayer] = useState(0);
 
   useEffect(() => {
@@ -33,12 +35,11 @@ const Hero: React.FC = () => {
               <span className="font-script text-accent font-semibold block text-[1.12em] leading-[0.95] mb-1">
                 Photo Palette
               </span>
-              Photobooth &amp; Selfbooth
+              {t("hero.subtitle")}
             </h1>
 
             <p className="text-base text-muted leading-relaxed max-w-[46ch]">
-              {branches.length} studio trên toàn quốc, chụp thử khung 1x4, 2x2,
-              6-cut, 9-cut ngay trên trình duyệt.
+              {t("hero.desc", { count: branches.length })}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -51,7 +52,7 @@ const Hero: React.FC = () => {
                     ?.scrollIntoView({ behavior: "smooth" })
                 }
               >
-                Chụp thử online
+                {t("hero.ctaPrimary")}
               </Button>
               <Button
                 size="lg"
@@ -62,7 +63,7 @@ const Hero: React.FC = () => {
                 }}
               >
                 <Play size={14} strokeWidth={1.8} />
-                <span>Xem ảnh mẫu</span>
+                <span>{t("hero.ctaSecondary")}</span>
               </Button>
             </div>
           </div>

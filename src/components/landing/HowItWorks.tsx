@@ -1,25 +1,27 @@
 import React from "react";
 import { Calendar, Camera, Image as ImageIcon } from "lucide-react";
+import { useI18n } from "../../i18n/I18nContext";
 
 const HowItWorks: React.FC = () => {
+  const { t } = useI18n();
   const steps = [
     {
       num: "01",
       icon: <Calendar size={20} strokeWidth={1.6} />,
-      title: "Chọn studio & dịch vụ",
-      text: "Lọc chi nhánh, concept phòng hoặc dịch vụ Selfbooth.",
+      title: t("how.step1Title"),
+      text: t("how.step1Text"),
     },
     {
       num: "02",
       icon: <Camera size={20} strokeWidth={1.6} />,
-      title: "Tạo dáng tự do",
-      text: "Miễn phí phụ kiện và máy làm tóc tại phòng chụp.",
+      title: t("how.step2Title"),
+      text: t("how.step2Text"),
     },
     {
       num: "03",
       icon: <ImageIcon size={20} strokeWidth={1.6} />,
-      title: "In ảnh & quét QR",
-      text: "Nhận bản in ngay và tải video recap qua mã QR.",
+      title: t("how.step3Title"),
+      text: t("how.step3Text"),
     },
   ];
 
@@ -27,7 +29,7 @@ const HowItWorks: React.FC = () => {
     <section className="py-16 lg:py-20 bg-transparent border-b border-rule">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-8">
-          Quy trình trải nghiệm
+          {t("how.title")}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 border-t border-rule divide-y md:divide-y-0 md:divide-x divide-rule">

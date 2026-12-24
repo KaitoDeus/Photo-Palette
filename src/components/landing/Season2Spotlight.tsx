@@ -3,9 +3,11 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAdmin } from "../../features/admin/context/AdminContext";
 import { getCampaignImage } from "../../data/campaignMedia";
+import { useI18n } from "../../i18n/I18nContext";
 
 const Season2Spotlight: React.FC = () => {
   const { campaigns, concepts } = useAdmin();
+  const { t } = useI18n();
   const featuredCampaigns = campaigns
     .filter((c) => c.isActive && c.isFeatured)
     .slice(0, 4);
@@ -18,13 +20,13 @@ const Season2Spotlight: React.FC = () => {
         <div>
           <div className="flex items-end justify-between gap-4 mb-6">
             <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
-              Chiến dịch nổi bật
+              {t("spotlight.campaigns")}
             </h2>
             <Link
               to="/campaigns"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline shrink-0"
             >
-              <span>Xem tất cả</span>
+              <span>{t("spotlight.viewAll")}</span>
               <ArrowRight size={15} strokeWidth={1.7} />
             </Link>
           </div>
@@ -66,13 +68,13 @@ const Season2Spotlight: React.FC = () => {
         <div>
           <div className="flex items-end justify-between gap-4 mb-6">
             <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
-              Concept phòng chụp
+              {t("spotlight.concepts")}
             </h2>
             <Link
               to="/about#locator"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline shrink-0"
             >
-              <span>Lọc chi nhánh</span>
+              <span>{t("spotlight.filterBranches")}</span>
               <ArrowRight size={15} strokeWidth={1.7} />
             </Link>
           </div>
@@ -98,7 +100,7 @@ const Season2Spotlight: React.FC = () => {
                     {concept.name}
                   </div>
                   <div className="font-mono-meta text-[11px] text-meta">
-                    {concept.branchIds?.length || 0} cơ sở
+                    {concept.branchIds?.length || 0} {t("spotlight.stores")}
                   </div>
                 </div>
               </Link>

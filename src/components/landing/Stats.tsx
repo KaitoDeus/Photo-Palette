@@ -1,14 +1,16 @@
 import React from "react";
 import { useAdmin } from "../../features/admin/context/AdminContext";
+import { useI18n } from "../../i18n/I18nContext";
 
 const Stats: React.FC = () => {
   const { branches, frames, concepts, stats } = useAdmin();
+  const { t } = useI18n();
 
   const items = [
-    { value: String(branches.length), label: "Chi nhánh" },
-    { value: String(stats.totalSelfboothBranches || 0), label: "Selfbooth" },
-    { value: String(concepts.length), label: "Concept nền" },
-    { value: String(frames.length), label: "Mẫu khung" },
+    { value: String(branches.length), label: t("stats.branches") },
+    { value: String(stats.totalSelfboothBranches || 0), label: t("stats.selfbooth") },
+    { value: String(concepts.length), label: t("stats.concepts") },
+    { value: String(frames.length), label: t("stats.frames") },
   ];
 
   return (

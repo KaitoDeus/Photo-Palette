@@ -2,16 +2,18 @@ import React from "react";
 import { ArrowUp, Facebook, Instagram, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAdmin } from "../../features/admin/context/AdminContext";
+import { useI18n } from "../../i18n/I18nContext";
 
 const Footer: React.FC = () => {
   const { branches, stats } = useAdmin();
+  const { lang, toggleLang, t } = useI18n();
 
   const footerLinks = [
-    { name: "Chi nhánh & Concept", path: "/about" },
-    { name: "Kho Frame", path: "/frames" },
-    { name: "Ưu đãi Season 2", path: "/campaigns" },
-    { name: "Bộ sưu tập", path: "/gallery" },
-    { name: "Liên hệ", path: "/contact" },
+    { name: t("nav.branches"), path: "/about" },
+    { name: t("nav.frames"), path: "/frames" },
+    { name: t("nav.campaigns"), path: "/campaigns" },
+    { name: t("nav.gallery"), path: "/gallery" },
+    { name: t("nav.contact"), path: "/contact" },
   ];
 
   return (
@@ -35,12 +37,12 @@ const Footer: React.FC = () => {
               </div>
             </div>
             <p className="text-muted text-sm leading-relaxed max-w-xs">
-              Photobooth &amp; Selfbooth phong cách Hàn Quốc.
+              {t("footer.tagline")}
             </p>
           </div>
 
           <div className="md:col-span-3">
-            <h4 className="font-semibold text-ink text-sm mb-4">Khám phá</h4>
+            <h4 className="font-semibold text-ink text-sm mb-4">{t("footer.explore")}</h4>
             <ul className="space-y-2.5 text-sm text-muted">
               {footerLinks.map((link) => (
                 <li key={link.path}>
@@ -57,7 +59,7 @@ const Footer: React.FC = () => {
           </div>
 
           <div className="md:col-span-2">
-            <h4 className="font-semibold text-ink text-sm mb-4">Hệ thống</h4>
+            <h4 className="font-semibold text-ink text-sm mb-4">{t("footer.system")}</h4>
             <div className="space-y-2 text-sm text-muted">
               <div className="flex items-start gap-2">
                 <MapPin
@@ -69,7 +71,7 @@ const Footer: React.FC = () => {
                   <span className="font-mono-meta font-medium text-ink">
                     {branches.length}
                   </span>{" "}
-                  chi nhánh
+                  {t("footer.branches")}
                   {stats.totalSelfboothBranches
                     ? ` (${stats.totalSelfboothBranches} Selfbooth)`
                     : ""}
@@ -79,13 +81,13 @@ const Footer: React.FC = () => {
                 to="/about#locator"
                 className="inline-block text-xs font-medium text-accent hover:underline"
               >
-                Tìm studio gần bạn →
+                {t("footer.findStudio")}
               </Link>
             </div>
           </div>
 
           <div className="md:col-span-2">
-            <h4 className="font-semibold text-ink text-sm mb-4">Kết nối</h4>
+            <h4 className="font-semibold text-ink text-sm mb-4">{t("footer.connect")}</h4>
             <div className="flex gap-2">
               <a
                 href="https://www.instagram.com/photopalette_vn/"
@@ -140,15 +142,23 @@ const Footer: React.FC = () => {
               onClick={() => window.scrollTo(0, 0)}
               className="hover:text-accent transition-colors"
             >
-              Chính sách &amp; Quyền riêng tư
+              {t("footer.privacy")}
             </Link>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="font-mono-meta hover:text-accent transition-colors cursor-pointer"
+            >
+              {lang === "vi" ? "VI / EN" : "EN / VI"}
+            </button>
           </div>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="inline-flex items-center gap-1.5 text-muted hover:text-accent transition-colors font-medium cursor-pointer"
           >
-            <span>Lên đầu trang</span>
+            <span>{t("footer.backToTop")}</span>
             <ArrowUp size={14} strokeWidth={1.6} />
           </button>
         </div>

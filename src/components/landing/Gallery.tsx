@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowUpRight } from "lucide-react";
+import { useI18n } from "../../i18n/I18nContext";
 import insta1 from "../../assets/landing/insta_1.jpg";
 import insta2 from "../../assets/landing/insta_2.jpg";
 import insta3 from "../../assets/landing/insta_3.jpg";
@@ -17,12 +18,13 @@ const ITEMS = [
 ];
 
 const Gallery: React.FC = () => {
+  const { t } = useI18n();
   return (
     <section id="gallery" className="py-16 lg:py-20 bg-surface/75 backdrop-blur-[2px] border-b border-rule">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-end justify-between gap-4 mb-6">
           <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
-            Cập nhật từ Instagram
+            {t("gallery.title")}
           </h2>
           <a
             href="https://www.instagram.com/photopalette_vn/"
