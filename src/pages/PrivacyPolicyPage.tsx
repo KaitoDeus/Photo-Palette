@@ -38,7 +38,11 @@ const PrivacyPolicyPage: React.FC = () => {
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
                   Một số hình ảnh, tài nguyên khung và ý tưởng thiết kế được
-                  tham khảo từ các nguồn công khai phục vụ minh họa giao diện.
+                  tham khảo từ các nguồn công khai (bao gồm{" "}
+                  <strong className="text-ink font-medium">@photopalette_vn</strong>{" "}
+                  và{" "}
+                  <strong className="text-ink font-medium">@posepalette_vn</strong>
+                  ) phục vụ mục đích học tập, nghiên cứu và minh họa giao diện.
                 </li>
                 <li>
                   Nếu bạn là chủ sở hữu nội dung và muốn gỡ bỏ hình ảnh, vui

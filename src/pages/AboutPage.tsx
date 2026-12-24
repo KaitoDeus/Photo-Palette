@@ -331,6 +331,9 @@ const AboutPage: React.FC = () => {
               >
                 Selfbooth
               </button>
+              <span className="text-xs text-meta">
+                Photo Palette+ (Chợ Gạo, Gò Vấp, Tân Phú): cơ sở flagship áp dụng ưu đãi sinh nhật cả tháng.
+              </span>
             </div>
           </div>
 
