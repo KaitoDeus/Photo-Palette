@@ -1,395 +1,397 @@
-import React, { useState, useMemo } from "react";
-import {
-  MapPin,
-  Plus,
-  Search,
-  Edit2,
-  Trash2,
-  RotateCcw,
-  Building2,
-  Phone,
-  CheckCircle2,
-  X,
-} from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Edit2, Plus, Search, Trash2, X } from "lucide-react";
 import { useAdmin } from "../context/AdminContext";
 import { Branch } from "../../../data/branches";
+import { BranchTier, ServiceType } from "../../../types/season2";
+import Button from "../../../components/common/Button";
 
 export const AdminBranchesPage: React.FC = () => {
-  const { branches, addBranch, updateBranch, deleteBranch, resetBranches } =
-    useAdmin();
+  const { branches, addBranch, updateBranch, deleteBranch } = useAdmin();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCity, setSelectedCity] = useState("ALL");
-
-  // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
+  const [editing, setEditing] = useState<Branch | null>(null);
+  const [error, setError] = useState("");
 
-  // Form State
-  const [formName, setFormName] = useState("");
-  const [formCity, setFormCity] = useState("Hà Nội");
-  const [formArea, setFormArea] = useState("");
-  const [formAddress, setFormAddress] = useState("");
+  const [name, setName] = useState("");
+  const [city, setCity] = useState("Hà Nội");
+  const [area, setArea] = useState("");
+  const [address, setAddress] = useState("");
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
+  const [tier, setTier] = useState<BranchTier>("STANDARD");
+  const [hasSelfbooth, setHasSelfbooth] = useState(false);
+  const [specialCloseTime, setSpecialCloseTime] = useState("");
+  const [specialDateRange, setSpecialDateRange] = useState("");
 
-  const cities = useMemo(() => {
-    const set = new Set<string>();
-    branches.forEach((b) => set.add(b.city));
-    return ["ALL", ...Array.from(set)];
-  }, [branches]);
+  const cities = useMemo(
+    () => ["ALL", ...Array.from(new Set(branches.map((b) => b.city))).sort()],
+    [branches],
+  );
 
-  const filteredBranches = useMemo(() => {
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return branches.filter((b) => {
-      const matchSearch =
-        b.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        b.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        b.area.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchCity = selectedCity === "ALL" || b.city === selectedCity;
-      return matchSearch && matchCity;
+      if (selectedCity !== "ALL" && b.city !== selectedCity) return false;
+      if (
+        q &&
+        !`${b.name} ${b.address} ${b.area}`.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
     });
   }, [branches, searchTerm, selectedCity]);
 
-  // City Breakdown counts
-  const cityCounts = useMemo(() => {
-    const hanoi = branches.filter((b) => b.city === "Hà Nội").length;
-    const hcm = branches.filter((b) => b.city === "TP. Hồ Chí Minh").length;
-    const other = branches.length - hanoi - hcm;
-    return { hanoi, hcm, other };
-  }, [branches]);
-
-  const handleOpenCreateModal = () => {
-    setEditingBranch(null);
-    setFormName("Photo Palette - ");
-    setFormCity("Hà Nội");
-    setFormArea("");
-    setFormAddress("");
+  const openCreate = () => {
+    setEditing(null);
+    setName("Photo Palette - ");
+    setCity("Hà Nội");
+    setArea("");
+    setAddress("");
+    setLat("");
+    setLng("");
+    setTier("STANDARD");
+    setHasSelfbooth(false);
+    setSpecialCloseTime("");
+    setSpecialDateRange("");
+    setError("");
     setIsModalOpen(true);
   };
 
-  const handleOpenEditModal = (branch: Branch) => {
-    setEditingBranch(branch);
-    setFormName(branch.name);
-    setFormCity(branch.city);
-    setFormArea(branch.area);
-    setFormAddress(branch.address);
+  const openEdit = (b: Branch) => {
+    setEditing(b);
+    setName(b.name);
+    setCity(b.city);
+    setArea(b.area);
+    setAddress(b.address);
+    setLat(b.lat != null ? String(b.lat) : "");
+    setLng(b.lng != null ? String(b.lng) : "");
+    setTier(b.tier || "STANDARD");
+    setHasSelfbooth(Boolean(b.serviceTypes?.includes("SELFBOOTH")));
+    setSpecialCloseTime(b.specialHours?.closeTime || "");
+    setSpecialDateRange(b.specialHours?.dateRange || "");
+    setError("");
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formName.trim() || !formAddress.trim()) {
-      alert("Vui lòng điền đầy đủ tên và địa chỉ chi nhánh!");
+    setError("");
+    const serviceTypes: ServiceType[] = hasSelfbooth
+      ? ["PHOTOBOOTH", "SELFBOOTH"]
+      : ["PHOTOBOOTH"];
+
+    const payload = {
+      name: name.trim(),
+      city: city.trim(),
+      area: area.trim() || city.trim(),
+      address: address.trim(),
+      lat: lat.trim() ? Number.parseFloat(lat) : null,
+      lng: lng.trim() ? Number.parseFloat(lng) : null,
+      tier,
+      serviceTypes,
+      specialHours:
+        specialCloseTime.trim() && specialDateRange.trim()
+          ? {
+              label: "Giờ mở cửa đặc biệt",
+              dateRange: specialDateRange.trim(),
+              closeTime: specialCloseTime.trim(),
+            }
+          : null,
+    };
+
+    const res = editing
+      ? await updateBranch(editing.id, payload)
+      : await addBranch(payload);
+
+    if (!res.ok) {
+      setError(res.message || "Không thể lưu chi nhánh.");
       return;
     }
-
-    if (editingBranch) {
-      updateBranch(editingBranch.id, {
-        name: formName,
-        city: formCity,
-        area: formArea,
-        address: formAddress,
-      });
-    } else {
-      addBranch({
-        name: formName,
-        city: formCity,
-        area: formArea,
-        address: formAddress,
-      });
-    }
-
     setIsModalOpen(false);
   };
 
-  const handleDelete = (branch: Branch) => {
-    if (
-      window.confirm(
-        `Bạn có chắc chắn muốn xóa chi nhánh "${branch.name}"? Dữ liệu trang Giới thiệu sẽ được cập nhật ngay.`
-      )
-    ) {
-      deleteBranch(branch.id);
-    }
-  };
-
-  const handleReset = () => {
-    if (
-      window.confirm(
-        "Bạn có chắc muốn khôi phục danh sách về 24 chi nhánh gốc mặc định?"
-      )
-    ) {
-      resetBranches();
+  const handleDelete = async (b: Branch) => {
+    if (window.confirm(`Xóa chi nhánh "${b.name}"?`)) {
+      const res = await deleteBranch(b.id);
+      if (!res.ok) window.alert(res.message || "Không thể xóa chi nhánh.");
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* 1. Header & Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+      <div className="bg-surface border border-rule rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Quản Lý Chi Nhánh Studio ({branches.length})
+          <h2 className="text-lg font-semibold text-ink">
+            Quản lý chi nhánh ({branches.length})
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Hệ thống phòng chụp toàn quốc hiển thị tại trang Giới Thiệu & Bản Đồ Chi Nhánh
+          <p className="text-xs text-muted mt-0.5">
+            Đồng bộ hạng Photo Palette+, dịch vụ Selfbooth, tọa độ GPS và giờ mở
+            cửa đặc biệt.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={handleReset}
-            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-            title="Khôi phục danh sách chi nhánh mặc định"
-          >
-            <RotateCcw size={14} /> Khôi Phục Gốc
-          </button>
-          <button
-            onClick={handleOpenCreateModal}
-            className="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl shadow-md shadow-brand-500/25 transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus size={16} /> Thêm Chi Nhánh
-          </button>
-        </div>
+        <Button size="sm" onClick={openCreate}>
+          <Plus size={15} />
+          <span>Thêm chi nhánh</span>
+        </Button>
       </div>
 
-      {/* 2. City Metrics Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-slate-400 font-bold uppercase">Hà Nội</div>
-            <div className="text-2xl font-black text-slate-800 mt-0.5">{cityCounts.hanoi} cơ sở</div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-500 flex items-center justify-center font-bold">
-            HN
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-slate-400 font-bold uppercase">TP. Hồ Chí Minh</div>
-            <div className="text-2xl font-black text-slate-800 mt-0.5">{cityCounts.hcm} cơ sở</div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center font-bold">
-            HCM
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-slate-400 font-bold uppercase">Tỉnh Thành Khác</div>
-            <div className="text-2xl font-black text-slate-800 mt-0.5">{cityCounts.other} cơ sở</div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-500 flex items-center justify-center font-bold">
-            PROV
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Search & Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-3">
+      <div className="bg-surface border border-rule rounded-2xl p-4 flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search
-            size={18}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-meta"
           />
           <input
             type="text"
-            placeholder="Tìm theo tên chi nhánh, địa chỉ hoặc quận..."
+            placeholder="Tìm theo tên, đường, quận..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50/50"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-rule bg-paper text-sm"
           />
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-400 uppercase hidden sm:inline">
-            Tỉnh / TP:
-          </span>
-          <select
-            value={selectedCity}
-            onChange={(e) => setSelectedCity(e.target.value)}
-            className="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-          >
-            {cities.map((city) => (
-              <option key={city} value={city}>
-                {city === "ALL" ? "Tất cả tỉnh thành" : city}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label="Lọc theo tỉnh thành"
+          value={selectedCity}
+          onChange={(e) => setSelectedCity(e.target.value)}
+          className="px-3 py-2 rounded-lg border border-rule bg-surface text-sm"
+        >
+          {cities.map((c) => (
+            <option key={c} value={c}>
+              {c === "ALL" ? "Tất cả tỉnh thành" : c}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* 4. Branches Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-surface border border-rule rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold tracking-wider">
-                <th className="py-4 px-6 w-16">ID</th>
-                <th className="py-4 px-6">Tên Chi Nhánh</th>
-                <th className="py-4 px-4">Tỉnh / Thành Phố</th>
-                <th className="py-4 px-4">Khu Vực</th>
-                <th className="py-4 px-6">Địa Chỉ Chi Tiết</th>
-                <th className="py-4 px-6 text-right">Thao Tác</th>
+              <tr className="bg-paper border-b border-rule text-meta font-mono-meta">
+                <th className="py-3 px-4 font-medium">ID</th>
+                <th className="py-3 px-4 font-medium">Chi nhánh</th>
+                <th className="py-3 px-4 font-medium">Hạng / Dịch vụ</th>
+                <th className="py-3 px-4 font-medium">Thành phố</th>
+                <th className="py-3 px-4 font-medium">Địa chỉ</th>
+                <th className="py-3 px-4 text-right font-medium">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredBranches.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
-                    Không tìm thấy chi nhánh nào phù hợp.
+            <tbody className="divide-y divide-rule">
+              {filtered.map((b) => (
+                <tr key={b.id} className="hover:bg-paper/60">
+                  <td className="py-3 px-4 font-mono-meta text-meta">#{b.id}</td>
+                  <td className="py-3 px-4 font-medium text-ink whitespace-nowrap">
+                    {b.name}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="flex gap-1">
+                      {b.tier === "PLUS" && (
+                        <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-accent text-white">
+                          plus
+                        </span>
+                      )}
+                      <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-subtle text-muted">
+                        photobooth
+                      </span>
+                      {b.serviceTypes?.includes("SELFBOOTH") && (
+                        <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded bg-frost text-frost-ink">
+                          selfbooth
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4 text-muted whitespace-nowrap">
+                    {b.city}
+                  </td>
+                  <td className="py-3 px-4 text-muted max-w-xs truncate">
+                    {b.address}
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-label={`Sửa ${b.name}`}
+                      onClick={() => openEdit(b)}
+                      className="p-1.5 rounded-lg text-muted hover:text-accent hover:bg-accent-soft cursor-pointer"
+                    >
+                      <Edit2 size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Xóa ${b.name}`}
+                      onClick={() => handleDelete(b)}
+                      className="p-1.5 rounded-lg text-muted hover:text-red-600 hover:bg-red-50 cursor-pointer ml-1"
+                    >
+                      <Trash2 size={15} />
+                    </button>
                   </td>
                 </tr>
-              ) : (
-                filteredBranches.map((branch) => (
-                  <tr
-                    key={branch.id}
-                    className="hover:bg-slate-50/80 transition-colors"
-                  >
-                    <td className="py-3.5 px-6 font-bold text-slate-400 font-mono">
-                      #{branch.id}
-                    </td>
-                    <td className="py-3.5 px-6">
-                      <div className="font-bold text-slate-900 text-sm">
-                        {branch.name}
-                      </div>
-                      <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-semibold mt-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                        Đang hoạt động
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-semibold text-slate-800">
-                      {branch.city}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600 font-medium">
-                      {branch.area}
-                    </td>
-                    <td className="py-3.5 px-6 text-slate-600 font-medium flex items-center gap-1.5">
-                      <MapPin size={14} className="text-brand-400 flex-shrink-0" />
-                      <span>{branch.address}</span>
-                    </td>
-                    <td className="py-3.5 px-6 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => handleOpenEditModal(branch)}
-                          className="p-2 text-slate-600 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-all"
-                          title="Chỉnh sửa chi nhánh"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(branch)}
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                          title="Xóa chi nhánh"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* 5. MODAL: CREATE / EDIT BRANCH */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-bold">
-                  <Building2 size={16} />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900">
-                    {editingBranch ? "Sửa Thông Tin Chi Nhánh" : "Thêm Chi Nhánh Mới"}
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Cập nhật vị trí phòng chụp cho khách hàng
-                  </p>
-                </div>
-              </div>
+        <div
+          className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            className="bg-surface border border-rule rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-rule flex items-center justify-between">
+              <h3 className="font-semibold text-base text-ink">
+                {editing ? "Sửa chi nhánh" : "Thêm chi nhánh mới"}
+              </h3>
               <button
+                type="button"
+                aria-label="Đóng"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/50"
+                className="p-1 text-muted hover:text-ink cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Tên Chi Nhánh *
-                </label>
+            <form
+              onSubmit={handleSave}
+              className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar"
+            >
+              {error && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+                  {error}
+                </div>
+              )}
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Tên chi nhánh *</span>
                 <input
                   type="text"
                   required
-                  placeholder="Photo Palette - Hoàn Kiếm"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                 />
-              </div>
+              </label>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Tỉnh / Thành Phố *
-                  </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Tỉnh / Thành phố *</span>
                   <input
                     type="text"
                     required
-                    placeholder="Hà Nội, TP. Hồ Chí Minh..."
-                    value={formCity}
-                    onChange={(e) => setFormCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Khu Vực / Quận
-                  </label>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Quận / Huyện</span>
                   <input
                     type="text"
-                    placeholder="Hoàn Kiếm, Cầu Giấy..."
-                    value={formArea}
-                    onChange={(e) => setFormArea(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                   />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Địa Chỉ Cụ Thể *
                 </label>
-                <textarea
-                  rows={2}
-                  required
-                  placeholder="Số nhà, tên đường, phường..."
-                  value={formAddress}
-                  onChange={(e) => setFormAddress(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
-                <button
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Địa chỉ cụ thể *</span>
+                <input
+                  type="text"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Latitude (GPS)</span>
+                  <input
+                    type="text"
+                    value={lat}
+                    onChange={(e) => setLat(e.target.value)}
+                    placeholder="21.0285"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm font-mono-meta bg-paper"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Longitude (GPS)</span>
+                  <input
+                    type="text"
+                    value={lng}
+                    onChange={(e) => setLng(e.target.value)}
+                    placeholder="105.8495"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm font-mono-meta bg-paper"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-rule">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Phân hạng</span>
+                  <select
+                    value={tier}
+                    onChange={(e) => setTier(e.target.value as BranchTier)}
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-surface"
+                  >
+                    <option value="STANDARD">Standard</option>
+                    <option value="PLUS">Photo Palette+ (Flagship)</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-ink pt-5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hasSelfbooth}
+                    onChange={(e) => setHasSelfbooth(e.target.checked)}
+                    className="accent-[#2B4C65]"
+                  />
+                  Hỗ trợ Selfbooth
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Ngày giờ đặc biệt</span>
+                  <input
+                    type="text"
+                    value={specialDateRange}
+                    onChange={(e) => setSpecialDateRange(e.target.value)}
+                    placeholder="24/12 – 25/12"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Giờ đóng cửa đặc biệt</span>
+                  <input
+                    type="text"
+                    value={specialCloseTime}
+                    onChange={(e) => setSpecialCloseTime(e.target.value)}
+                    placeholder="02:00 AM"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm font-mono-meta bg-paper"
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-rule">
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
-                  Hủy Bỏ
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/25 transition-all cursor-pointer"
-                >
-                  {editingBranch ? "Lưu Thay Đổi" : "Tạo Chi Nhánh"}
-                </button>
+                  Hủy
+                </Button>
+                <Button type="submit" size="sm">
+                  {editing ? "Lưu thay đổi" : "Tạo chi nhánh"}
+                </Button>
               </div>
             </form>
           </div>

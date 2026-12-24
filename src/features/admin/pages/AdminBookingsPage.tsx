@@ -1,366 +1,292 @@
-import React, { useState, useMemo } from "react";
-import {
-  Calendar,
-  Plus,
-  Search,
-  Filter,
-  CheckCircle2,
-  Clock,
-  Check,
-  X,
-  Trash2,
-  RotateCcw,
-  Sparkles,
-  Phone,
-  Mail,
-  MapPin,
-  AlertCircle,
-  FileText,
-} from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Plus, Search, Trash2, X } from "lucide-react";
 import { useAdmin } from "../context/AdminContext";
-import { Booking, BookingStatus } from "../types";
+import { Booking, BookingPackageType, BookingStatus } from "../types";
+import Button from "../../../components/common/Button";
 
 export const AdminBookingsPage: React.FC = () => {
-  const { bookings, branches, addBooking, updateBookingStatus, deleteBooking, resetBookings } =
+  const { bookings, branches, addBooking, updateBookingStatus, deleteBooking } =
     useAdmin();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-
-  // Modal State
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [error, setError] = useState("");
+
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [selectedBranchId, setSelectedBranchId] = useState<number>(branches[0]?.id || 1);
-  const [packageType, setPackageType] = useState<"SMALL_70K" | "LARGE_100K">("LARGE_100K");
-  const [bookingDate, setBookingDate] = useState(() => {
-    return new Date().toISOString().split("T")[0];
-  });
+  const [selectedBranchId, setSelectedBranchId] = useState<number>(
+    branches[0]?.id || 1,
+  );
+  const [packageType, setPackageType] =
+    useState<BookingPackageType>("LARGE_100K");
+  const [bookingDate, setBookingDate] = useState(
+    () => new Date().toISOString().split("T")[0],
+  );
   const [timeSlot, setTimeSlot] = useState("14:00 - 15:00");
   const [notes, setNotes] = useState("");
 
-  const filteredBookings = useMemo(() => {
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return bookings.filter((b) => {
-      const matchSearch =
-        b.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        b.customerPhone.includes(searchTerm) ||
-        b.code.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchStatus = statusFilter === "ALL" || b.status === statusFilter;
-      return matchSearch && matchStatus;
+      if (statusFilter !== "ALL" && b.status !== statusFilter) return false;
+      if (
+        q &&
+        !`${b.customerName} ${b.customerPhone} ${b.code}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
+      return true;
     });
   }, [bookings, searchTerm, statusFilter]);
 
-  const handleOpenCreateModal = () => {
-    setCustomerName("");
-    setCustomerPhone("");
-    setCustomerEmail("");
-    setSelectedBranchId(branches[0]?.id || 1);
-    setPackageType("LARGE_100K");
-    setBookingDate(new Date().toISOString().split("T")[0]);
-    setTimeSlot("14:00 - 15:00");
-    setNotes("");
-    setIsModalOpen(true);
-  };
-
-  const handleCreateBooking = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !customerPhone.trim()) {
-      alert("Vui lòng nhập tên và số điện thoại khách hàng!");
-      return;
-    }
-
+    setError("");
     const branch = branches.find((b) => b.id === Number(selectedBranchId));
-    const totalAmount = packageType === "LARGE_100K" ? 100000 : 70000;
+    const serviceType =
+      packageType === "SELFBOOTH_120K" ? "SELFBOOTH" : "PHOTOBOOTH";
+    const totalAmount =
+      packageType === "SELFBOOTH_120K"
+        ? 120000
+        : packageType === "LARGE_100K"
+          ? 100000
+          : 70000;
 
-    addBooking({
-      customerName,
-      customerPhone,
-      customerEmail: customerEmail || `${customerPhone}@customer.palette.vn`,
+    const res = await addBooking({
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      customerEmail: `${customerPhone.trim().replace(/\s+/g, "")}@customer.palette.vn`,
       branchId: Number(selectedBranchId),
-      branchName: branch ? branch.name : "Photo Palette Studio",
+      branchName: branch?.name || "Photo Palette Studio",
+      serviceType,
       packageType,
       bookingDate,
       timeSlot,
       status: "CONFIRMED",
       totalAmount,
-      notes,
+      notes: notes.trim() || undefined,
     });
 
+    if (!res.ok) {
+      setError(res.message || "Không thể tạo lịch đặt.");
+      return;
+    }
     setIsModalOpen(false);
   };
 
-  const handleDelete = (b: Booking) => {
-    if (window.confirm(`Bạn có chắc muốn xóa lịch hẹn [${b.code}] của khách ${b.customerName}?`)) {
-      deleteBooking(b.id);
+  const handleDelete = async (b: Booking) => {
+    if (window.confirm(`Xóa lịch đặt [${b.code}] của ${b.customerName}?`)) {
+      const res = await deleteBooking(b.id);
+      if (!res.ok) window.alert(res.message || "Không thể xóa.");
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* 1. Header & Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+      <div className="bg-surface border border-rule rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Quản Lý Lịch Đặt Studio ({bookings.length})
+          <h2 className="text-lg font-semibold text-ink">
+            Quản lý lịch đặt ({bookings.length})
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Xác nhận lịch hẹn chụp, theo dõi trạng thái và đặt lịch nhanh tại quầy
+          <p className="text-xs text-muted mt-0.5">
+            Theo dõi cả lịch Photobooth (70k/100k) và Selfbooth (từ 120k).
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => {
-              if (window.confirm("Khôi phục danh sách lịch đặt về dữ liệu mẫu ban đầu?")) {
-                resetBookings();
-              }
-            }}
-            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw size={14} /> Khôi Phục Gốc
-          </button>
-          <button
-            onClick={handleOpenCreateModal}
-            className="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl shadow-md shadow-brand-500/25 transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus size={16} /> Đặt Lịch Tại Quầy
-          </button>
-        </div>
+        <Button
+          size="sm"
+          onClick={() => {
+            setCustomerName("");
+            setCustomerPhone("");
+            setNotes("");
+            setError("");
+            setIsModalOpen(true);
+          }}
+        >
+          <Plus size={15} />
+          <span>Tạo lịch tại quầy</span>
+        </Button>
       </div>
 
-      {/* 2. Status Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { key: "ALL", label: "Tất Cả", count: bookings.length },
-          {
-            key: "PENDING",
-            label: "Chờ Xác Nhận",
-            count: bookings.filter((b) => b.status === "PENDING").length,
-          },
-          {
-            key: "CONFIRMED",
-            label: "Đã Xác Nhận",
-            count: bookings.filter((b) => b.status === "CONFIRMED").length,
-          },
-          {
-            key: "COMPLETED",
-            label: "Hoàn Thành",
-            count: bookings.filter((b) => b.status === "COMPLETED").length,
-          },
-          {
-            key: "CANCELLED",
-            label: "Đã Hủy",
-            count: bookings.filter((b) => b.status === "CANCELLED").length,
-          },
-        ].map((tab) => {
-          const isActive = statusFilter === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setStatusFilter(tab.key)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                isActive
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
+          ["ALL", "Tất cả", bookings.length],
+          ["PENDING", "Chờ duyệt", bookings.filter((b) => b.status === "PENDING").length],
+          ["CONFIRMED", "Đã xác nhận", bookings.filter((b) => b.status === "CONFIRMED").length],
+          ["COMPLETED", "Hoàn thành", bookings.filter((b) => b.status === "COMPLETED").length],
+          ["CANCELLED", "Đã hủy", bookings.filter((b) => b.status === "CANCELLED").length],
+        ].map(([key, label, count]) => (
+          <button
+            key={key as string}
+            type="button"
+            onClick={() => setStatusFilter(key as string)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+              statusFilter === key
+                ? "bg-accent text-white border-accent"
+                : "bg-surface text-muted border-rule hover:border-accent/40"
+            }`}
+          >
+            {label} <span className="font-mono-meta opacity-80">{count}</span>
+          </button>
+        ))}
       </div>
 
-      {/* 3. Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="bg-surface border border-rule rounded-2xl p-4">
         <div className="relative">
           <Search
-            size={18}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-meta"
           />
           <input
             type="text"
-            placeholder="Tìm theo tên khách hàng, số điện thoại hoặc mã đặt lịch..."
+            placeholder="Tìm tên khách hàng, số điện thoại hoặc mã PAL-XXXX..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50/50"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-rule bg-paper text-sm"
           />
         </div>
       </div>
 
-      {/* 4. Bookings Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-surface border border-rule rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold tracking-wider">
-                <th className="py-4 px-6">Mã Đặt</th>
-                <th className="py-4 px-6">Khách Hàng</th>
-                <th className="py-4 px-4">Chi Nhánh</th>
-                <th className="py-4 px-4">Ngày Chụp & Giờ</th>
-                <th className="py-4 px-4">Gói Dịch Vụ</th>
-                <th className="py-4 px-4">Trạng Thái</th>
-                <th className="py-4 px-6 text-right">Hành Động</th>
+              <tr className="bg-paper border-b border-rule text-meta font-mono-meta">
+                <th className="py-3 px-4 font-medium">Mã</th>
+                <th className="py-3 px-4 font-medium">Khách hàng</th>
+                <th className="py-3 px-4 font-medium">Chi nhánh</th>
+                <th className="py-3 px-4 font-medium">Ngày &amp; giờ</th>
+                <th className="py-3 px-4 font-medium">Gói</th>
+                <th className="py-3 px-4 font-medium">Trạng thái</th>
+                <th className="py-3 px-4 text-right font-medium">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredBookings.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    Không tìm thấy lịch đặt nào phù hợp.
+            <tbody className="divide-y divide-rule">
+              {filtered.map((b) => (
+                <tr key={b.id} className="hover:bg-paper/60">
+                  <td className="py-3 px-4 font-mono-meta font-medium text-ink whitespace-nowrap">
+                    {b.code}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="font-medium text-ink">{b.customerName}</div>
+                    <div className="font-mono-meta text-[11px] text-meta">
+                      {b.customerPhone}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4 text-muted whitespace-nowrap">
+                    {b.branchName.replace("Photo Palette - ", "")}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="font-mono-meta text-ink">{b.bookingDate}</div>
+                    <div className="font-mono-meta text-[11px] text-meta">
+                      {b.timeSlot}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="font-medium text-ink">
+                      {b.packageType === "SELFBOOTH_120K"
+                        ? "Selfbooth"
+                        : b.packageType === "LARGE_100K"
+                          ? "Size Lớn"
+                          : "Size Nhỏ"}
+                    </div>
+                    <div className="font-mono-meta text-[11px] text-accent">
+                      {b.totalAmount.toLocaleString("vi-VN")} đ
+                    </div>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <select
+                      aria-label={`Trạng thái ${b.code}`}
+                      value={b.status}
+                      onChange={(e) =>
+                        updateBookingStatus(b.id, e.target.value as BookingStatus)
+                      }
+                      className="px-2.5 py-1 rounded-md border border-rule bg-paper font-mono-meta text-[11px] text-ink whitespace-nowrap cursor-pointer"
+                    >
+                      <option value="PENDING">PENDING</option>
+                      <option value="CONFIRMED">CONFIRMED</option>
+                      <option value="COMPLETED">COMPLETED</option>
+                      <option value="CANCELLED">CANCELLED</option>
+                    </select>
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-label={`Xóa ${b.code}`}
+                      onClick={() => handleDelete(b)}
+                      className="p-1.5 rounded-lg text-muted hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 size={15} />
+                    </button>
                   </td>
                 </tr>
-              ) : (
-                filteredBookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                    {/* Code */}
-                    <td className="py-3.5 px-6 font-mono font-bold text-slate-900">
-                      {b.code}
-                    </td>
-
-                    {/* Customer */}
-                    <td className="py-3.5 px-6">
-                      <div className="font-bold text-slate-900 text-sm">{b.customerName}</div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                        <span className="flex items-center gap-1 font-mono">
-                          <Phone size={12} className="text-slate-400" /> {b.customerPhone}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Branch */}
-                    <td className="py-3.5 px-4 font-semibold text-slate-800">
-                      {b.branchName.replace("Photo Palette - ", "")}
-                    </td>
-
-                    {/* Date & Time */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900">{b.bookingDate}</div>
-                      <div className="text-[11px] text-slate-500">{b.timeSlot}</div>
-                    </td>
-
-                    {/* Package */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-800">
-                        {b.packageType === "LARGE_100K" ? "Size Lớn (5 Khung)" : "Size Nhỏ (2 Khung)"}
-                      </div>
-                      <div className="text-[11px] text-brand-600 font-extrabold">
-                        {b.totalAmount.toLocaleString("vi-VN")} đ
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-3.5 px-4">
-                      <select
-                        value={b.status}
-                        onChange={(e) => updateBookingStatus(b.id, e.target.value as BookingStatus)}
-                        className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full border focus:outline-none cursor-pointer ${
-                          b.status === "CONFIRMED"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                            : b.status === "PENDING"
-                              ? "bg-amber-50 text-amber-700 border-amber-300"
-                              : b.status === "COMPLETED"
-                                ? "bg-blue-50 text-blue-700 border-blue-300"
-                                : "bg-slate-100 text-slate-500 border-slate-300"
-                        }`}
-                      >
-                        <option value="PENDING">Chờ duyệt</option>
-                        <option value="CONFIRMED">Đã xác nhận</option>
-                        <option value="COMPLETED">Hoàn thành</option>
-                        <option value="CANCELLED">Hủy lịch</option>
-                      </select>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="py-3.5 px-6 text-right">
-                      <button
-                        onClick={() => handleDelete(b)}
-                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                        title="Xóa lịch hẹn"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* 5. MODAL: CREATE BOOKING AT COUNTER */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-bold">
-                  <Calendar size={16} />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900">
-                    Tạo Lịch Đặt Tại Quầy (Walk-in)
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Thêm lịch chụp trực tiếp cho khách đến phòng chụp
-                  </p>
-                </div>
-              </div>
+        <div
+          className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            className="bg-surface border border-rule rounded-2xl max-w-lg w-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-rule flex items-center justify-between">
+              <h3 className="font-semibold text-base text-ink">
+                Tạo lịch tại quầy (Walk-in)
+              </h3>
               <button
+                type="button"
+                aria-label="Đóng"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/50"
+                className="p-1 text-muted hover:text-ink cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleCreateBooking} className="p-6 space-y-4">
+            <form onSubmit={handleCreate} className="p-6 space-y-4">
+              {error && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+                  {error}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Tên Khách Hàng *
-                  </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Tên khách hàng *</span>
                   <input
                     type="text"
                     required
-                    placeholder="Nguyễn Văn A"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Số Điện Thoại *
-                  </label>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Số điện thoại *</span>
                   <input
                     type="tel"
                     required
-                    placeholder="0912345678"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                   />
-                </div>
+                </label>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Chi Nhánh Phòng Chụp
-                </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Chi nhánh</span>
                 <select
                   value={selectedBranchId}
                   onChange={(e) => setSelectedBranchId(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
+                  className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-surface"
                 >
                   {branches.map((br) => (
                     <option key={br.id} value={br.id}>
@@ -368,103 +294,72 @@ export const AdminBookingsPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
-              </div>
+              </label>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Ngày Chụp
-                  </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Ngày</span>
                   <input
                     type="date"
                     required
                     value={bookingDate}
                     onChange={(e) => setBookingDate(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Khung Giờ
-                  </label>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Khung giờ</span>
                   <select
                     value={timeSlot}
                     onChange={(e) => setTimeSlot(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
+                    className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-surface"
                   >
-                    <option value="09:00 - 10:00">09:00 - 10:00</option>
-                    <option value="10:30 - 11:30">10:30 - 11:30</option>
-                    <option value="13:00 - 14:00">13:00 - 14:00</option>
+                    <option value="09:30 - 10:30">09:30 - 10:30</option>
                     <option value="14:00 - 15:00">14:00 - 15:00</option>
                     <option value="15:30 - 16:30">15:30 - 16:30</option>
                     <option value="17:00 - 18:00">17:00 - 18:00</option>
                     <option value="19:00 - 20:00">19:00 - 20:00</option>
-                    <option value="20:30 - 21:30">20:30 - 21:30</option>
                   </select>
-                </div>
+                </label>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Gói Dịch Vụ
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setPackageType("SMALL_70K")}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                      packageType === "SMALL_70K"
-                        ? "border-brand-500 bg-brand-50/50 ring-2 ring-brand-500/20"
-                        : "border-slate-200 hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="font-bold text-xs text-slate-900">Size Nhỏ (70k)</div>
-                    <div className="text-[10px] text-slate-500">2 ảnh in, 2 kiểu khung</div>
-                  </button>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Gói dịch vụ</span>
+                <select
+                  value={packageType}
+                  onChange={(e) =>
+                    setPackageType(e.target.value as BookingPackageType)
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-surface"
+                >
+                  <option value="SMALL_70K">Photobooth Size Nhỏ (70.000 đ)</option>
+                  <option value="LARGE_100K">Photobooth Size Lớn (100.000 đ)</option>
+                  <option value="SELFBOOTH_120K">Selfbooth (từ 120.000 đ)</option>
+                </select>
+              </label>
 
-                  <button
-                    type="button"
-                    onClick={() => setPackageType("LARGE_100K")}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                      packageType === "LARGE_100K"
-                        ? "border-brand-500 bg-brand-50/50 ring-2 ring-brand-500/20"
-                        : "border-slate-200 hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="font-bold text-xs text-slate-900">Size Lớn (100k)</div>
-                    <div className="text-[10px] text-slate-500">2 ảnh in, 5 kiểu khung</div>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Ghi Chú
-                </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Ghi chú</span>
                 <input
                   type="text"
-                  placeholder="Yêu cầu riêng, phụ kiện, in thêm..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-3 py-2 rounded-lg border border-rule text-sm bg-paper"
                 />
-              </div>
+              </label>
 
-              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
-                <button
+              <div className="flex justify-end gap-2 pt-3 border-t border-rule">
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
-                  Hủy Bỏ
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md shadow-brand-500/25 transition-all cursor-pointer"
-                >
-                  Xác Nhận Đặt Lịch
-                </button>
+                  Hủy
+                </Button>
+                <Button type="submit" size="sm">
+                  Tạo lịch đặt
+                </Button>
               </div>
             </form>
           </div>
