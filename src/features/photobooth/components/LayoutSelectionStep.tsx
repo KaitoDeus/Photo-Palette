@@ -44,6 +44,7 @@ interface LayoutSelectionStepProps {
   onBack: () => void;
   countDown: number | null;
   photos: string[];
+  retakeIndex?: number | null;
   lastPhoto: string | null;
   isCapturing: boolean;
 }
@@ -71,6 +72,7 @@ const LayoutSelectionStep: React.FC<LayoutSelectionStepProps> = ({
   onBack,
   countDown,
   photos,
+  retakeIndex = null,
   lastPhoto,
   isCapturing,
 }) => {
@@ -97,8 +99,9 @@ const LayoutSelectionStep: React.FC<LayoutSelectionStepProps> = ({
         </button>
 
         <div className="font-mono-meta text-xs text-muted bg-surface border border-rule px-3 py-1.5 rounded-lg">
-          {photos.length}/{layoutConfig.count} ảnh · {layoutConfig.frameLayout} ·{" "}
-          {filterPreset.label}
+          {retakeIndex !== null
+            ? `Chụp lại tấm #${retakeIndex + 1} · ${layoutConfig.frameLayout}`
+            : `${photos.length}/${layoutConfig.count} ảnh · ${layoutConfig.frameLayout} · ${filterPreset.label}`}
         </div>
       </div>
 

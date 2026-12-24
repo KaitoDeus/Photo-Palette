@@ -26,6 +26,14 @@ export type FilterPresetId =
   | "cool-winter"
   | "vintage-red";
 
+export type StampPresetId = "none" | "season-2" | "heart" | "star" | "film";
+
+export interface BoothSignature {
+  text: string;
+  color: string;
+  stamp: StampPresetId;
+}
+
 export interface ImageSlot {
   x: number;
   y: number;

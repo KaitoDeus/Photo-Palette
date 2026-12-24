@@ -21,6 +21,7 @@ export const usePhotoBooth = () => {
   const [selectedFilter, setSelectedFilter] =
     useState<FilterPresetId>("original");
   const [photos, setPhotos] = useState<string[]>([]);
+  const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
   const [countDownDuration, setCountDownDuration] =
     useState<CountdownDuration>(3);
   const [countDown, setCountDown] = useState<number | null>(null);
@@ -206,10 +207,16 @@ export const usePhotoBooth = () => {
 
     drawCoverFrame(ctx, video, targetWidth, targetHeight, filterCss);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
-    photosCountRef.current += 1;
-    setPhotos((prev) => [...prev, dataUrl]);
+    if (retakeIndex !== null) {
+      setPhotos((prev) =>
+        prev.map((item, idx) => (idx === retakeIndex ? dataUrl : item)),
+      );
+    } else {
+      photosCountRef.current += 1;
+      setPhotos((prev) => [...prev, dataUrl]);
+    }
     return dataUrl;
-  }, [selectedLayout, selectedFilter, drawCoverFrame]);
+  }, [selectedLayout, selectedFilter, drawCoverFrame, retakeIndex]);
 
   const startRecorder = useCallback(() => {
     if (!isRecapEnabled || typeof MediaRecorder === "undefined") return;
@@ -327,6 +334,18 @@ export const usePhotoBooth = () => {
       const ok = await startCamera();
       if (!ok) return;
     }
+
+    if (retakeIndex !== null) {
+      const capturedUrl = capturePhoto();
+      if (capturedUrl) {
+        setLastPhoto(capturedUrl);
+        setRetakeIndex(null);
+        stopCamera();
+        setStep("RESULT");
+      }
+      return;
+    }
+
     if (photosCountRef.current === 0) {
       startRecorder();
     }
@@ -347,6 +366,7 @@ export const usePhotoBooth = () => {
   // Pre-camera setup: let users configure layout/frame/filter BEFORE granting camera permission
   const handleStart = () => {
     setPhotos([]);
+    setRetakeIndex(null);
     photosCountRef.current = 0;
     setLastPhoto(null);
     setStep("SELECT_FRAME");
@@ -354,10 +374,24 @@ export const usePhotoBooth = () => {
 
   const handleRetake = () => {
     setPhotos([]);
+    setRetakeIndex(null);
     photosCountRef.current = 0;
     setLastPhoto(null);
     revokeRecapUrl();
     setStep("SELECT_FRAME");
+  };
+
+  const startRetakeShot = async (index: number) => {
+    setRetakeIndex(index);
+    setLastPhoto(null);
+    setStep("SELECT_FRAME");
+    await startCamera();
+  };
+
+  const cancelRetakeShot = () => {
+    setRetakeIndex(null);
+    stopCamera();
+    setStep("RESULT");
   };
 
   return {
@@ -367,6 +401,7 @@ export const usePhotoBooth = () => {
       selectedFrame,
       selectedFilter,
       photos,
+      retakeIndex,
       lastPhoto,
       countDownDuration,
       countDown,
@@ -390,6 +425,8 @@ export const usePhotoBooth = () => {
       abortCapture,
       handleStart,
       handleRetake,
+      startRetakeShot,
+      cancelRetakeShot,
       toggleMirrored: () => setIsMirrored((prev) => !prev),
       toggleRecap: () => setIsRecapEnabled((prev) => !prev),
       goToStart: () => {

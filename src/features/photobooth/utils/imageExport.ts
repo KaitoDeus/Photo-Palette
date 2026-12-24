@@ -1,4 +1,71 @@
-import { Frame, ImageSlot } from "../types";
+import { BoothSignature, Frame, ImageSlot, StampPresetId } from "../types";
+
+export const STAMP_PRESETS: Array<{ id: StampPresetId; label: string }> = [
+  { id: "none", label: "Không" },
+  { id: "season-2", label: "S2" },
+  { id: "heart", label: "Tim" },
+  { id: "star", label: "Sao" },
+  { id: "film", label: "Film" },
+];
+
+export const SIGNATURE_COLORS = ["#1C1917", "#8B1E28", "#2B4C65", "#FFFFFF"];
+
+function drawVectorStamp(
+  ctx: CanvasRenderingContext2D,
+  stamp: StampPresetId,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+): void {
+  if (stamp === "none") return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, size * 0.09);
+
+  if (stamp === "heart") {
+    const s = size * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.65);
+    ctx.bezierCurveTo(-s * 1.1, -s * 0.05, -s * 1.0, -s * 1.05, 0, -s * 0.35);
+    ctx.bezierCurveTo(s * 1.0, -s * 1.05, s * 1.1, -s * 0.05, 0, s * 0.65);
+    ctx.fill();
+  } else if (stamp === "star") {
+    const outer = size * 0.5;
+    const inner = size * 0.22;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const angle = (Math.PI / 5) * i - Math.PI / 2;
+      const px = Math.cos(angle) * r;
+      const py = Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (stamp === "season-2") {
+    ctx.beginPath();
+    ctx.roundRect(-size * 0.62, -size * 0.36, size * 1.24, size * 0.72, size * 0.16);
+    ctx.stroke();
+    ctx.font = `600 ${Math.round(size * 0.42)}px "JetBrains Mono", monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("S2", 0, size * 0.02);
+  } else if (stamp === "film") {
+    const w = size * 1.15;
+    const h = size * 0.72;
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    const hole = size * 0.12;
+    for (let i = -1; i <= 1; i++) {
+      ctx.fillRect(i * size * 0.32 - hole / 2, -h / 2 + hole * 0.6, hole, hole * 0.7);
+      ctx.fillRect(i * size * 0.32 - hole / 2, h / 2 - hole * 1.3, hole, hole * 0.7);
+    }
+  }
+  ctx.restore();
+}
 
 export function computeFrameSlots(frame: Frame): {
   w: number;
@@ -88,6 +155,7 @@ export const exportFinalImage = async (
   frame: Frame,
   photos: string[],
   filterCss?: string,
+  signature?: BoothSignature,
 ): Promise<string> => {
   const { w: baseW, h: baseH, slots: rawSlots } = computeFrameSlots(frame);
   const scale = Math.max(1, 2400 / Math.max(baseW, baseH));
@@ -183,6 +251,34 @@ export const exportFinalImage = async (
       width - Math.round(width * 0.04),
       height - Math.round(height * 0.025),
     );
+  }
+
+  if (signature && (signature.text.trim() || signature.stamp !== "none")) {
+    const inkColor = signature.color || "#1C1917";
+    const marginX = Math.round(width * 0.055);
+    const baseY = height - Math.round(height * 0.032);
+    const stampSize = Math.round(Math.min(width, height) * 0.048);
+
+    if (signature.text.trim()) {
+      ctx.save();
+      ctx.fillStyle = inkColor;
+      ctx.font = `600 ${Math.round(Math.min(width, height) * 0.042)}px "Dancing Script", Georgia, serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(signature.text.trim().slice(0, 28), marginX, baseY);
+      ctx.restore();
+    }
+
+    if (signature.stamp !== "none") {
+      drawVectorStamp(
+        ctx,
+        signature.stamp,
+        width - marginX - stampSize * 0.6,
+        baseY - stampSize * 0.25,
+        stampSize,
+        inkColor,
+      );
+    }
   }
 
   return canvas.toDataURL("image/jpeg", 0.94);

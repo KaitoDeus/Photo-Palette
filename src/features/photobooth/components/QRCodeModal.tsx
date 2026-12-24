@@ -11,7 +11,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { Frame } from "../types";
+import { Frame, BoothSignature } from "../types";
 import { exportFinalImage } from "../utils/imageExport";
 import { api } from "../../../services/api";
 
@@ -21,6 +21,7 @@ interface QRCodeModalProps {
   frame: Frame;
   photos: string[];
   filterCss?: string;
+  signature?: BoothSignature;
   recapVideoUrl?: string | null;
 }
 
@@ -30,6 +31,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   frame,
   photos,
   filterCss,
+  signature,
   recapVideoUrl,
 }) => {
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -63,7 +65,12 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
 
     const createShare = async () => {
       try {
-        const photoData = await exportFinalImage(frame, photos, filterCss);
+        const photoData = await exportFinalImage(
+          frame,
+          photos,
+          filterCss,
+          signature,
+        );
         if (cancelled) return;
         setExportedImage(photoData);
 
@@ -129,7 +136,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, frame, photos, filterCss, recapVideoUrl, publicOrigin]);
+  }, [isOpen, frame, photos, filterCss, signature, recapVideoUrl, publicOrigin]);
 
   const handleCopy = async () => {
     if (!shareUrl) return;

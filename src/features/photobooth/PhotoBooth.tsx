@@ -41,9 +41,14 @@ const PhotoBooth: React.FC = () => {
             onStartCapture={actions.startCaptureSequence}
             onManualCapture={actions.handleManualCapture}
             onAbortCapture={actions.abortCapture}
-            onBack={actions.goToStart}
+            onBack={
+              state.retakeIndex !== null
+                ? actions.cancelRetakeShot
+                : actions.goToStart
+            }
             countDown={state.countDown}
             photos={state.photos}
+            retakeIndex={state.retakeIndex}
             lastPhoto={state.lastPhoto}
             isCapturing={state.step === "CAPTURE"}
           />
@@ -59,6 +64,7 @@ const PhotoBooth: React.FC = () => {
             selectedFilter={state.selectedFilter}
             recapVideoUrl={state.recapVideoUrl}
             onRetake={actions.handleRetake}
+            onRetakeShot={actions.startRetakeShot}
             onBooking={() => setIsBookingOpen(true)}
             onSelectFrame={actions.setSelectedFrame}
           />

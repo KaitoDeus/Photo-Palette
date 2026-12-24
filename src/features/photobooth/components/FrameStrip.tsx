@@ -1,5 +1,5 @@
 import React from "react";
-import { Frame } from "../types";
+import { BoothSignature, Frame } from "../types";
 import { computeFrameSlots } from "../utils/imageExport";
 import model1 from "../../../assets/photobooth/model-1.webp";
 import model2 from "../../../assets/photobooth/model-2.webp";
@@ -22,6 +22,46 @@ interface FrameStripProps {
   aspectMode?: "capture" | "original";
   imageFit?: "cover" | "fill";
   filterCss?: string;
+  signature?: BoothSignature;
+}
+
+function renderStampIcon(stamp: BoothSignature["stamp"], color: string) {
+  if (stamp === "none") return null;
+  if (stamp === "heart") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill={color} aria-hidden="true">
+        <path d="M12 21s-7-4.5-9.5-8.5C.5 9.2 2.5 5 6.5 5c2.2 0 3.7 1.2 5.5 3.1C13.8 6.2 15.3 5 17.5 5c4 0 6 4.2 4 7.5C19 16.5 12 21 12 21z" />
+      </svg>
+    );
+  }
+  if (stamp === "star") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill={color} aria-hidden="true">
+        <path d="m12 2 2.9 6.2 6.8.8-5 4.7 1.3 6.8L12 17.2 6 20.5l1.3-6.8-5-4.7 6.8-.8z" />
+      </svg>
+    );
+  }
+  if (stamp === "season-2") {
+    return (
+      <span
+        className="font-mono-meta text-[10px] font-semibold px-1.5 py-0.5 rounded border leading-none"
+        style={{ color, borderColor: color }}
+      >
+        S2
+      </span>
+    );
+  }
+  return (
+    <svg width="18" height="14" viewBox="0 0 24 18" fill="none" stroke={color} strokeWidth="1.8" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="21" height="15" rx="1.5" />
+      <rect x="4" y="3.5" width="2.5" height="2" fill={color} stroke="none" />
+      <rect x="10.75" y="3.5" width="2.5" height="2" fill={color} stroke="none" />
+      <rect x="17.5" y="3.5" width="2.5" height="2" fill={color} stroke="none" />
+      <rect x="4" y="12.5" width="2.5" height="2" fill={color} stroke="none" />
+      <rect x="10.75" y="12.5" width="2.5" height="2" fill={color} stroke="none" />
+      <rect x="17.5" y="12.5" width="2.5" height="2" fill={color} stroke="none" />
+    </svg>
+  );
 }
 
 export const FrameStrip: React.FC<FrameStripProps> = ({
@@ -32,6 +72,7 @@ export const FrameStrip: React.FC<FrameStripProps> = ({
   disableHover = false,
   imageFit = "cover",
   filterCss,
+  signature,
 }) => {
   const isStrip = frame.layout === "1x4";
   const is6Cut = frame.layout === "6-cut";
@@ -130,6 +171,20 @@ export const FrameStrip: React.FC<FrameStripProps> = ({
               {new Date().toLocaleDateString("vi-VN")}
             </span>
           )}
+        </div>
+      )}
+
+      {signature && (signature.text.trim() || signature.stamp !== "none") && (
+        <div
+          className="absolute inset-x-0 bottom-0 z-30 px-3 pb-2.5 flex items-end justify-between gap-2 pointer-events-none"
+          style={{ color: signature.color || "#1C1917" }}
+        >
+          <span className="font-script text-base sm:text-lg font-semibold leading-none truncate">
+            {signature.text.trim()}
+          </span>
+          <span className="shrink-0 flex items-center">
+            {renderStampIcon(signature.stamp, signature.color || "#1C1917")}
+          </span>
         </div>
       )}
     </div>
