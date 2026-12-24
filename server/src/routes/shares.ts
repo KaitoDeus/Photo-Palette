@@ -1,80 +1,142 @@
-import { Router, Request, Response } from "express";
-import crypto from "crypto";
+import { Router, Request, Response, NextFunction } from "express";
+import express from "express";
+import { rateLimit } from "express-rate-limit";
+import path from "path";
+import { z } from "zod";
+import { prisma } from "../prisma.js";
+import { validateBody } from "../middlewares/validate.js";
+import { resolveSafeSharePath, saveShareSession } from "../services/shareStorage.js";
 
 export const shareRouter = Router();
 
-export interface ShareSession {
-  id: string;
-  photoData: string; // Base64 or URL
-  videoData?: string | null; // Base64 or Blob URL or WebM data
-  frameName?: string;
-  layout?: string;
-  createdAt: string;
-}
+const createShareSchema = z.object({
+  photoData: z.string().min(10, "Thiếu dữ liệu ảnh."),
+  videoData: z.string().nullable().optional(),
+  frameName: z.string().trim().max(120).optional(),
+  layout: z.string().trim().max(20).optional(),
+});
 
-// In-memory store for shared photobooth sessions with 24-hour expiration
-const shareStore = new Map<string, ShareSession>();
+const shareCreateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
-// Cleanup sessions older than 24 hours every hour
-setInterval(() => {
-  const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
-  for (const [id, session] of shareStore.entries()) {
-    if (new Date(session.createdAt).getTime() < oneDayAgo) {
-      shareStore.delete(id);
+const MIME_BY_EXT: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".webm": "video/webm",
+  ".mp4": "video/mp4",
+};
+
+// POST /api/share - Durable file-based share session (TTL 24h)
+shareRouter.post(
+  "/",
+  express.json({ limit: "32mb" }),
+  shareCreateLimiter,
+  validateBody(createShareSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as z.infer<typeof createShareSchema>;
+      const session = await saveShareSession(body);
+
+      res.status(201).json({
+        success: true,
+        shareId: session.id,
+        data: {
+          shareId: session.id,
+          expiresAt: session.expiresAt.toISOString(),
+        },
+        message: "Đã tạo phiên chia sẻ ảnh.",
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("giới hạn")) {
+        res.status(413).json({ success: false, message: err.message });
+        return;
+      }
+      if (err instanceof Error && err.message.includes("không")) {
+        res.status(400).json({ success: false, message: err.message });
+        return;
+      }
+      next(err);
     }
-  }
-}, 60 * 60 * 1000);
+  },
+);
 
-// POST /api/share - Create a new share session
-shareRouter.post("/", (req: Request, res: Response) => {
+// GET /api/share/:id - Share session metadata + download URLs
+shareRouter.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { photoData, videoData, frameName, layout } = req.body;
+    const id = String(req.params.id);
+    const session = await prisma.shareSession.findUnique({ where: { id } });
 
-    if (!photoData) {
-      res.status(400).json({ success: false, message: "photoData is required" });
+    if (!session || session.expiresAt.getTime() < Date.now()) {
+      res.status(404).json({
+        success: false,
+        message: "Ảnh hoặc video đã hết hạn hoặc không tồn tại.",
+      });
       return;
     }
 
-    const id = "pp_" + crypto.randomBytes(4).toString("hex");
-    const session: ShareSession = {
-      id,
-      photoData,
-      videoData: videoData || null,
-      frameName: frameName || "Photo Palette Strip",
-      layout: layout || "1x4",
-      createdAt: new Date().toISOString(),
-    };
-
-    shareStore.set(id, session);
-
     res.json({
       success: true,
-      shareId: id,
-      message: "Share session created successfully",
+      data: {
+        id: session.id,
+        frameName: session.frameName,
+        layout: session.layout,
+        photoData: `/api/share/${session.id}/photo`,
+        videoData: session.videoPath ? `/api/share/${session.id}/video` : null,
+        expiresAt: session.expiresAt.toISOString(),
+        createdAt: session.createdAt.toISOString(),
+      },
     });
-  } catch (error) {
-    console.error("Error creating share session:", error);
-    res.status(500).json({ success: false, message: "Failed to create share session" });
+  } catch (err) {
+    next(err);
   }
 });
 
-// GET /api/share/:id - Retrieve a share session
-shareRouter.get("/:id", (req: Request, res: Response) => {
+// GET /api/share/:id/photo
+shareRouter.get("/:id/photo", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const id = String(req.params.id);
-    const session = shareStore.get(id);
-
-    if (!session) {
-      res.status(404).json({ success: false, message: "Ảnh hoặc video đã hết hạn hoặc không tồn tại." });
+    const session = await prisma.shareSession.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!session || session.expiresAt.getTime() < Date.now()) {
+      res.status(404).json({ success: false, message: "Ảnh đã hết hạn." });
       return;
     }
-
-    res.json({
-      success: true,
-      data: session,
+    const filePath = resolveSafeSharePath(session.photoPath);
+    const ext = path.extname(filePath).toLowerCase();
+    res.setHeader("Content-Type", MIME_BY_EXT[ext] || "image/jpeg");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.sendFile(filePath, (err) => {
+      if (err && !res.headersSent) next(err);
     });
-  } catch (error) {
-    console.error("Error fetching share session:", error);
-    res.status(500).json({ success: false, message: "Failed to fetch share session" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/share/:id/video
+shareRouter.get("/:id/video", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const session = await prisma.shareSession.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!session || !session.videoPath || session.expiresAt.getTime() < Date.now()) {
+      res.status(404).json({ success: false, message: "Video đã hết hạn." });
+      return;
+    }
+    const filePath = resolveSafeSharePath(session.videoPath);
+    const ext = path.extname(filePath).toLowerCase();
+    res.setHeader("Content-Type", MIME_BY_EXT[ext] || "video/webm");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.sendFile(filePath, (err) => {
+      if (err && !res.headersSent) next(err);
+    });
+  } catch (err) {
+    next(err);
   }
 });
