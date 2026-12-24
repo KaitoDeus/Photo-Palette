@@ -1,4 +1,14 @@
+import bcrypt from "bcryptjs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { env } from "./config/env.js";
 import { prisma } from "./prisma.js";
+
+const HOLIDAY_LATE_0200 = JSON.stringify({
+  label: "Mở cửa khuya đón Giáng Sinh",
+  dateRange: "24/12 – 25/12",
+  closeTime: "02:00 AM",
+});
 
 const INITIAL_BRANCHES = [
   // --- HÀ NỘI ---
@@ -10,6 +20,9 @@ const INITIAL_BRANCHES = [
     address: "8 P. Nhà Chung, Hàng Trống",
     lat: 21.0285228,
     lng: 105.8495635,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: HOLIDAY_LATE_0200,
   },
   {
     id: 2,
@@ -19,6 +32,9 @@ const INITIAL_BRANCHES = [
     address: "4 P. Chợ Gạo, Hàng Buồm",
     lat: 21.036612,
     lng: 105.852215,
+    tier: "PLUS",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 3,
@@ -28,6 +44,9 @@ const INITIAL_BRANCHES = [
     address: "47 P. Nhật Chiêu, Nhật Tân",
     lat: 21.070452,
     lng: 105.813508,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 4,
@@ -37,6 +56,9 @@ const INITIAL_BRANCHES = [
     address: "TTTM Lotte Mall West Lake, 272 Võ Chí Công, Phú Thượng",
     lat: 21.074812,
     lng: 105.811543,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 5,
@@ -46,6 +68,9 @@ const INITIAL_BRANCHES = [
     address: "27 P. Chùa Bộc, Trung Liệt",
     lat: 21.0066235,
     lng: 105.8300058,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 6,
@@ -55,6 +80,9 @@ const INITIAL_BRANCHES = [
     address: "93 Đ. Nguyễn Chí Thanh, Láng Hạ",
     lat: 21.019439,
     lng: 105.8083103,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 7,
@@ -64,6 +92,9 @@ const INITIAL_BRANCHES = [
     address: "82 P. Chùa Láng, Láng Thượng",
     lat: 21.023245,
     lng: 105.802812,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 8,
@@ -73,6 +104,9 @@ const INITIAL_BRANCHES = [
     address: "6 P. Dương Khuê, Mai Dịch",
     lat: 21.0359641,
     lng: 105.7730868,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 9,
@@ -82,6 +116,9 @@ const INITIAL_BRANCHES = [
     address: "131 P. Phan Văn Trường, Dịch Vọng Hậu",
     lat: 21.0411422,
     lng: 105.7861036,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH", "SELFBOOTH"],
+    specialHours: null,
   },
   {
     id: 10,
@@ -91,6 +128,9 @@ const INITIAL_BRANCHES = [
     address: "TTTM The Loop (IPH), 241 Xuân Thủy, Dịch Vọng Hậu",
     lat: 21.036821,
     lng: 105.783612,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 11,
@@ -100,6 +140,9 @@ const INITIAL_BRANCHES = [
     address: "27 Đ. Vũ Trọng Phụng, Thanh Xuân Trung",
     lat: 20.9971797,
     lng: 105.8098542,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 12,
@@ -109,6 +152,9 @@ const INITIAL_BRANCHES = [
     address: "TTTM Vincom Mega Mall Royal City, 72A Nguyễn Trãi, Thượng Đình",
     lat: 21.002845,
     lng: 105.816612,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 13,
@@ -118,6 +164,9 @@ const INITIAL_BRANCHES = [
     address: "106 Nguyễn Khuyến, KĐT Văn Quán",
     lat: 20.9758777,
     lng: 105.7888554,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: HOLIDAY_LATE_0200,
   },
   {
     id: 14,
@@ -127,6 +176,9 @@ const INITIAL_BRANCHES = [
     address: "388 Đ. Nguyễn Văn Cừ, Bồ Đề",
     lat: 21.0458284,
     lng: 105.8765967,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 15,
@@ -136,6 +188,9 @@ const INITIAL_BRANCHES = [
     address: "KĐT Tây Nam Linh Đàm, Hoàng Liệt",
     lat: 20.965214,
     lng: 105.823541,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 16,
@@ -145,6 +200,9 @@ const INITIAL_BRANCHES = [
     address: "TTTM Vincom Center Metropolis, 29 Liễu Giai, Ngọc Khánh",
     lat: 21.032215,
     lng: 105.814523,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
 
   // --- TP. HỒ CHÍ MINH ---
@@ -156,6 +214,9 @@ const INITIAL_BRANCHES = [
     address: "10 Huỳnh Thúc Kháng, Bến Nghé",
     lat: 10.7732838,
     lng: 106.7028019,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH", "SELFBOOTH"],
+    specialHours: HOLIDAY_LATE_0200,
   },
   {
     id: 18,
@@ -165,6 +226,9 @@ const INITIAL_BRANCHES = [
     address: "16-18 Nguyễn Gia Trí, Phường 25",
     lat: 10.801863,
     lng: 106.7156007,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 19,
@@ -174,6 +238,9 @@ const INITIAL_BRANCHES = [
     address: "501 Sư Vạn Hạnh, Phường 12",
     lat: 10.7740353,
     lng: 106.6681862,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH", "SELFBOOTH"],
+    specialHours: null,
   },
   {
     id: 20,
@@ -183,6 +250,9 @@ const INITIAL_BRANCHES = [
     address: "73A Hoàng Diệu 2, Phường Linh Trung",
     lat: 10.857059,
     lng: 106.7645328,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 21,
@@ -192,6 +262,9 @@ const INITIAL_BRANCHES = [
     address: "Tầng 4 TTTM Gigamall, 240-242 Phạm Văn Đồng, Hiệp Bình Chánh",
     lat: 10.828145,
     lng: 106.722214,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 22,
@@ -201,6 +274,9 @@ const INITIAL_BRANCHES = [
     address: "Tầng 3 Thiso Mall Sala, 10 Mai Chí Thọ, Thủ Thiêm",
     lat: 10.770921,
     lng: 106.721415,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 23,
@@ -210,15 +286,21 @@ const INITIAL_BRANCHES = [
     address: "513 Đ. Phan Văn Trị, Phường 5",
     lat: 10.824274,
     lng: 106.6912639,
+    tier: "PLUS",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 24,
     name: "Photo Palette - Tân Phú",
     area: "Tân Phú",
     city: "TP. Hồ Chí Minh",
-    address: "166 Lê Trọng Tấn, Tây Thạnh",
+    address: "155 Lê Trọng Tấn, Tây Thạnh",
     lat: 10.8063162,
     lng: 106.6278659,
+    tier: "PLUS",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 25,
@@ -228,6 +310,9 @@ const INITIAL_BRANCHES = [
     address: "547 Đ. Nguyễn Thị Thập, Tân Phong",
     lat: 10.739411,
     lng: 106.7058806,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH", "SELFBOOTH"],
+    specialHours: null,
   },
   {
     id: 26,
@@ -237,6 +322,9 @@ const INITIAL_BRANCHES = [
     address: "Tầng 3 SC VivoCity, 1058 Nguyễn Văn Linh, Tân Phong",
     lat: 10.730312,
     lng: 106.702715,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 27,
@@ -246,6 +334,9 @@ const INITIAL_BRANCHES = [
     address: "Tầng 4 TTTM Nowzone, 235 Nguyễn Văn Cừ, Phường 4",
     lat: 10.763421,
     lng: 106.682614,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 28,
@@ -255,6 +346,9 @@ const INITIAL_BRANCHES = [
     address: "Tầng 1 AEON Mall Bình Tân, 1 Đường số 17A, Bình Trị Đông B",
     lat: 10.742814,
     lng: 106.609412,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 29,
@@ -264,6 +358,9 @@ const INITIAL_BRANCHES = [
     address: "2C/A Nguyễn Ảnh Thủ, Phường Hiệp Thành",
     lat: 10.865912,
     lng: 106.634125,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
 
   // --- CÁC TỈNH THÀNH KHÁC ---
@@ -275,6 +372,9 @@ const INITIAL_BRANCHES = [
     address: "Ocean Park 2, P2.3.KT27, Phố Đông 3, K-Town",
     lat: 20.9521112,
     lng: 105.9771198,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 31,
@@ -284,6 +384,9 @@ const INITIAL_BRANCHES = [
     address: "27 Nguyễn Văn Cừ, Hưng Bình",
     lat: 18.6732624,
     lng: 105.6884462,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 32,
@@ -293,6 +396,9 @@ const INITIAL_BRANCHES = [
     address: "267 Đ. Phú Lợi, Phường Phú Lợi",
     lat: 10.9828093,
     lng: 106.6753625,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 33,
@@ -302,6 +408,9 @@ const INITIAL_BRANCHES = [
     address: "189 Đ. Lương Định Của, Đông Hòa",
     lat: 10.875312,
     lng: 106.797214,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
   },
   {
     id: 34,
@@ -311,6 +420,9 @@ const INITIAL_BRANCHES = [
     address: "8 P. Cầu Đất, Cầu Đất",
     lat: 20.854912,
     lng: 106.683614,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: HOLIDAY_LATE_0200,
   },
   {
     id: 35,
@@ -320,6 +432,309 @@ const INITIAL_BRANCHES = [
     address: "208 Đ. Phan Trung, KP2, Tân Mai",
     lat: 10.957214,
     lng: 106.843612,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
+  },
+  // --- SEASON 2 EXPANSION (Editable in Admin CMS) ---
+  {
+    id: 36,
+    name: "Photo Palette - Quận 6",
+    area: "Quận 6",
+    city: "TP. Hồ Chí Minh",
+    address: "Đang cập nhật địa chỉ",
+    lat: 10.7478,
+    lng: 106.6352,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
+  },
+  {
+    id: 37,
+    name: "Photo Palette - Cần Thơ",
+    area: "Ninh Kiều",
+    city: "Cần Thơ",
+    address: "Đang cập nhật địa chỉ",
+    lat: 10.0452,
+    lng: 105.7469,
+    tier: "STANDARD",
+    serviceTypes: ["PHOTOBOOTH"],
+    specialHours: null,
+  },
+];
+
+const INITIAL_CONCEPTS = [
+  {
+    id: "fur-white",
+    name: "Fur White",
+    slug: "fur-white",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#E8E4DF",
+    description: "Phông lông trắng mềm mùa đông, ánh sáng dịu tôn da cho bộ ảnh Selfbooth.",
+    branchIds: [9],
+  },
+  {
+    id: "cherry-kiss",
+    name: "Cherry Kiss",
+    slug: "cherry-kiss",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#9F1239",
+    description: "Tông đỏ anh đào nổi bật cho ảnh đôi và chân dung mùa lễ hội.",
+    branchIds: [9],
+  },
+  {
+    id: "pink-frost",
+    name: "Pink Frost",
+    slug: "pink-frost",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#DFB8C4",
+    description: "Phông hồng sương băng ra mắt dịp khai trương Selfbooth Cầu Giấy.",
+    branchIds: [9],
+  },
+  {
+    id: "christmas-night",
+    name: "Christmas Night",
+    slug: "christmas-night",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#1E293B",
+    description: "Không gian đêm Giáng Sinh trầm ấm tại Selfbooth Quận 10.",
+    branchIds: [19],
+  },
+  {
+    id: "fur-green",
+    name: "Fur Green",
+    slug: "fur-green",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#1E4432",
+    description: "Phông lông xanh thông cổ điển đặc trưng mùa Noel.",
+    branchIds: [19],
+  },
+  {
+    id: "merry-teddy",
+    name: "Merry Teddy",
+    slug: "merry-teddy",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#8C5A3C",
+    description: "Bối cảnh gấu bông ấm áp cho nhóm bạn và gia đình.",
+    branchIds: [19],
+  },
+  {
+    id: "red-muse",
+    name: "Red Muse",
+    slug: "red-muse",
+    serviceType: "SELFBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#8B1E28",
+    description: "Sắc đỏ burgundy biên tập tại không gian Selfbooth Quận 1.",
+    branchIds: [17],
+  },
+  {
+    id: "frozen-bloom",
+    name: "Frozen Bloom",
+    slug: "frozen-bloom",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#B8CFE0",
+    description: "Winter wonderland phủ tuyết trắng và hoa băng dịu mắt.",
+    branchIds: [17],
+  },
+  {
+    id: "baubles-in-bloom",
+    name: "Baubles in Bloom",
+    slug: "baubles-in-bloom",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#7A1F28",
+    description: "Trang trí châu Noel kết hợp hoa cổ điển tại Láng Hạ.",
+    branchIds: [6],
+  },
+  {
+    id: "christmas-cottage",
+    name: "Christmas Cottage",
+    slug: "christmas-cottage",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#5C4033",
+    description: "Góc nhà gỗ nhỏ ấm cúng đậm không khí mùa đông.",
+    branchIds: [17],
+  },
+  {
+    id: "tartan-noel",
+    name: "Tartan Noel",
+    slug: "tartan-noel",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#6B1D24",
+    description: "Họa tiết kẻ caro đỏ truyền thống có mặt tại nhiều chi nhánh TP.HCM.",
+    branchIds: [17, 19, 29, 18, 20],
+  },
+  {
+    id: "christmas-overhead",
+    name: "Christmas Room Overhead",
+    slug: "christmas-room-overhead",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#8B1E28",
+    description: "Góc máy chụp từ trên cao (high-angle) kết hợp decor Giáng Sinh tại Gò Vấp.",
+    branchIds: [23],
+  },
+  {
+    id: "candy-cane-house",
+    name: "Candy Cane House",
+    slug: "candy-cane-house",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#B91C1C",
+    description: "Phòng kẹo gậy đỏ trắng tươi vui tại chi nhánh Photo Palette+ Tân Phú.",
+    branchIds: [24],
+  },
+  {
+    id: "christmas-red",
+    name: "Classic Red",
+    slug: "classic-red",
+    serviceType: "PHOTOBOOTH",
+    season: "CHRISTMAS_2026",
+    paletteHex: "#7F1D1D",
+    description: "Phông đỏ cổ điển phủ sóng cả hai miền Bắc và Nam.",
+    branchIds: [2, 8, 6, 5, 15, 29, 20, 18, 32, 33],
+  },
+  {
+    id: "white-lace",
+    name: "White Lace",
+    slug: "white-lace",
+    serviceType: "PHOTOBOOTH",
+    season: "SIGNATURE",
+    paletteHex: "#F5F2ED",
+    description: "Nền ren trắng nhẹ nhàng theo phong cách nàng thơ.",
+    branchIds: [1, 17, 18, 36, 25, 9, 24, 31, 37],
+  },
+  {
+    id: "fur-room",
+    name: "Fur Room",
+    slug: "fur-room",
+    serviceType: "PHOTOBOOTH",
+    season: "SIGNATURE",
+    paletteHex: "#78716C",
+    description: "Phòng nền lông ấm áp (nâu, xanh mint, trắng) sẵn sàng cho mùa đông.",
+    branchIds: [1, 2, 17, 19, 23, 24],
+  },
+  {
+    id: "wooden-room",
+    name: "Wooden Room",
+    slug: "wooden-room",
+    serviceType: "PHOTOBOOTH",
+    season: "SIGNATURE",
+    paletteHex: "#92623A",
+    description: "Tông gỗ ấm tự nhiên mang lại cảm giác tối giản kiểu Hàn.",
+    branchIds: [2, 17, 23],
+  },
+  {
+    id: "selfbooth-retro",
+    name: "Selfbooth Retro",
+    slug: "selfbooth-retro",
+    serviceType: "SELFBOOTH",
+    season: "SIGNATURE",
+    paletteHex: "#334155",
+    description: "Không gian chụp tự túc lấy cảm hứng film retro và tạp chí cũ.",
+    branchIds: [9, 17, 19, 25],
+  },
+];
+
+const INITIAL_CAMPAIGNS = [
+  {
+    id: "CHRISTMAS_SLEEVE_2026",
+    title: "Dear December — Photo Sleeve 2026",
+    type: "LIMITED_SLEEVE",
+    badge: "<limited sleeve>",
+    summary: "Ghé chụp tại hệ thống để nhận bao ảnh Giáng Sinh giới hạn (số lượng có hạn).",
+    details:
+      "Áp dụng trên hệ thống trừ Dương Khuê, Chùa Bộc, Láng Hạ, Linh Đàm, Long Biên, Vinh, Biên Hòa, Làng Đại Học và Thủ Dầu Một. Riêng cơ sở Quận 1 có trạm custom bao ảnh bằng máy đánh chữ.",
+    startDate: "2026-12-22",
+    endDate: "2026-12-31",
+    branchRule: JSON.stringify({
+      scope: "EXCLUDE",
+      excludeIds: [8, 5, 6, 15, 14, 31, 35, 33, 32],
+      note: "Quận 1 có hoạt động in chữ trên bao ảnh bằng máy đánh chữ.",
+    }),
+    isFeatured: true,
+    isActive: true,
+  },
+  {
+    id: "CHRISTMAS_LATE_NIGHT_2026",
+    title: "Mở cửa khuya đón Giáng Sinh",
+    type: "HOURS",
+    badge: "<24-25/12>",
+    summary: "Toàn hệ thống mở cửa tới 01:00 AM; 4 cơ sở trọng điểm mở tới 02:00 AM.",
+    details:
+      "Bốn chi nhánh mở tới 02:00 AM trong hai đêm 24–25/12: Hoàn Kiếm, Quận 1, Nguyễn Khuyến (Văn Quán) và Hải Phòng.",
+    startDate: "2026-12-24",
+    endDate: "2026-12-25",
+    branchRule: JSON.stringify({
+      scope: "INCLUDE",
+      branchIds: [1, 17, 13, 34],
+      note: "Toàn cửa hàng còn lại mở tới 01:00 AM.",
+    }),
+    isFeatured: true,
+    isActive: true,
+  },
+  {
+    id: "BIRTHDAY_DEC_2026",
+    title: "Ưu đãi sinh nhật tháng 12 — Chụp 1 Tặng 1",
+    type: "PROMO",
+    badge: "<birthday>",
+    summary: "Chụp 1 tặng 1 đúng ngày sinh nhật (kèm CCCD) tại Photobooth; Photo Palette+ áp dụng cả tháng.",
+    details:
+      "Không áp dụng cho dịch vụ Selfbooth. Ba cơ sở hạng Photo Palette+ được áp dụng xuyên suốt tháng 12: Chợ Gạo, Tân Phú và Gò Vấp.",
+    startDate: "2026-12-01",
+    endDate: "2026-12-31",
+    branchRule: JSON.stringify({
+      scope: "PLUS_ONLY",
+      branchIds: [2, 23, 24],
+      note: "Photobooth tiêu chuẩn áp dụng đúng ngày sinh nhật; Photo Palette+ áp dụng cả tháng.",
+    }),
+    isFeatured: true,
+    isActive: true,
+  },
+  {
+    id: "SELFBOOTH_GRAND_OPENING_CG",
+    title: "Grand Opening Selfbooth Cầu Giấy",
+    type: "OPENING",
+    badge: "<selfbooth>",
+    summary: "Giảm 30.000 đ/lượt (gói chỉ từ 120.000 đ) tại 131 Phan Văn Trường, Cầu Giấy.",
+    details:
+      "Tặng phút chụp theo lượt thích bài đăng với #PhotoPalette: 100 likes (+3'), 200 likes (+5'), 500 likes (free gói 5 phút), 1K likes (free gói 10 phút).",
+    startDate: "2026-12-21",
+    endDate: "2026-12-27",
+    branchRule: JSON.stringify({
+      scope: "INCLUDE",
+      branchIds: [9],
+      note: "Áp dụng với ba concept Fur White, Cherry Kiss và Pink Frost.",
+    }),
+    isFeatured: true,
+    isActive: true,
+  },
+  {
+    id: "CHRISTMAS_FRAMES_2026",
+    title: "Christmas Frame Collection 2026",
+    type: "FRAME_DROP",
+    badge: "/frame drop/",
+    summary: "Ra mắt loạt khung Giáng Sinh mới: Christmas Tree (6-cut), Jolly Xmas và Home Alone.",
+    details:
+      "Bộ khung Christmas Edition 2026 đã đồng bộ trên máy chụp tại studio và bản thử trực tuyến ngay trên website.",
+    startDate: "2026-12-09",
+    endDate: "2026-12-31",
+    branchRule: JSON.stringify({
+      scope: "ALL",
+      note: "Khả dụng cả online trên website.",
+    }),
+    isFeatured: false,
+    isActive: true,
   },
 ];
 
@@ -331,6 +746,7 @@ const INITIAL_BOOKINGS = [
     customerEmail: "thuylinh@gmail.com",
     branchId: 1,
     branchName: "Photo Palette - Hoàn Kiếm",
+    serviceType: "PHOTOBOOTH",
     packageType: "LARGE_100K",
     bookingDate: "2026-10-04",
     timeSlot: "14:00 - 15:00",
@@ -345,12 +761,13 @@ const INITIAL_BOOKINGS = [
     customerEmail: "minhanh.t@gmail.com",
     branchId: 17,
     branchName: "Photo Palette - Quận 1",
-    packageType: "SMALL_70K",
+    serviceType: "SELFBOOTH",
+    packageType: "SELFBOOTH_120K",
     bookingDate: "2026-10-04",
     timeSlot: "15:30 - 16:30",
     status: "PENDING",
-    totalAmount: 70000,
-    notes: "Chụp đôi phong cách Hàn Quốc",
+    totalAmount: 120000,
+    notes: "Thử gói Selfbooth concept Red Muse",
   },
   {
     code: "BK-2610-003",
@@ -359,6 +776,7 @@ const INITIAL_BOOKINGS = [
     customerEmail: "yenle.design@gmail.com",
     branchId: 18,
     branchName: "Photo Palette - Bình Thạnh",
+    serviceType: "PHOTOBOOTH",
     packageType: "LARGE_100K",
     bookingDate: "2026-10-03",
     timeSlot: "17:00 - 18:00",
@@ -373,6 +791,7 @@ const INITIAL_BOOKINGS = [
     customerEmail: "haidang.vu@outlook.com",
     branchId: 5,
     branchName: "Photo Palette - Chùa Bộc",
+    serviceType: "PHOTOBOOTH",
     packageType: "SMALL_70K",
     bookingDate: "2026-10-05",
     timeSlot: "10:00 - 11:00",
@@ -387,6 +806,7 @@ const INITIAL_BOOKINGS = [
     customerEmail: "thaophuong.p@gmail.com",
     branchId: 3,
     branchName: "Photo Palette - Tây Hồ",
+    serviceType: "PHOTOBOOTH",
     packageType: "LARGE_100K",
     bookingDate: "2026-10-05",
     timeSlot: "16:00 - 17:00",
@@ -397,370 +817,56 @@ const INITIAL_BOOKINGS = [
 ];
 
 const INITIAL_FRAMES = [
-  {
-    "id": "love-certificate",
-    "name": "Love Certificate",
-    "layout": "1x4",
-    "category": "VALENTINE",
-    "color": "bg-pink-50",
-    "borderColor": "border-pink-400",
-    "textColor": "text-pink-500"
-  },
-  {
-    "id": "love-certificate-grid",
-    "name": "Love Certificate",
-    "layout": "2x2",
-    "category": "VALENTINE",
-    "color": "bg-pink-50",
-    "borderColor": "border-pink-400",
-    "textColor": "text-pink-500"
-  },
-  {
-    "id": "my-one-and-only",
-    "name": "My One & Only",
-    "layout": "1x4",
-    "category": "VALENTINE",
-    "color": "bg-blue-50",
-    "borderColor": "border-blue-400",
-    "textColor": "text-blue-600"
-  },
-  {
-    "id": "my-one-and-only-grid",
-    "name": "My One & Only",
-    "layout": "2x2",
-    "category": "VALENTINE",
-    "color": "bg-blue-50",
-    "borderColor": "border-blue-400",
-    "textColor": "text-blue-600"
-  },
-  {
-    "id": "hoaxuan",
-    "name": "Hoa Xuân",
-    "layout": "1x4",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "hoaxuan-grid",
-    "name": "Hoa Xuân",
-    "layout": "2x2",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "love-letter",
-    "name": "Love Letter",
-    "layout": "1x4",
-    "category": "VALENTINE",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "love-letter-grid",
-    "name": "Love Letter",
-    "layout": "2x2",
-    "category": "VALENTINE",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "lunar-new-year",
-    "name": "Tết Nguyên Đán",
-    "layout": "1x4",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "lunar-new-year-grid",
-    "name": "Tết Nguyên Đán",
-    "layout": "2x2",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "sac-xuan",
-    "name": "Sắc Xuân",
-    "layout": "1x4",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "sac-xuan-grid",
-    "name": "Sắc Xuân",
-    "layout": "2x2",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "tan-xuan",
-    "name": "Tân Xuân",
-    "layout": "1x4",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "tan-xuan-grid",
-    "name": "Tân Xuân",
-    "layout": "2x2",
-    "category": "TET HOLIDAY",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "happy-birthday",
-    "name": "Happy Birthday",
-    "layout": "1x4",
-    "category": "BIRTHDAY",
-    "color": "bg-yellow-50",
-    "borderColor": "border-yellow-400",
-    "textColor": "text-yellow-600"
-  },
-  {
-    "id": "happy-birthday-grid",
-    "name": "Happy Birthday",
-    "layout": "2x2",
-    "category": "BIRTHDAY",
-    "color": "bg-yellow-50",
-    "borderColor": "border-yellow-400",
-    "textColor": "text-yellow-600"
-  },
-  {
-    "id": "just-a-girl-just-perfect",
-    "name": "Just a Girl, Just Perfect",
-    "layout": "1x4",
-    "category": "8/3",
-    "color": "bg-purple-50",
-    "borderColor": "border-purple-400",
-    "textColor": "text-purple-600"
-  },
-  {
-    "id": "just-a-girl-just-perfect-grid",
-    "name": "Just a Girl, Just Perfect",
-    "layout": "2x2",
-    "category": "8/3",
-    "color": "bg-purple-50",
-    "borderColor": "border-purple-400",
-    "textColor": "text-purple-600"
-  },
-  {
-    "id": "an-endless-immersion-into-beauty",
-    "name": "An Endless Immersion into Beauty",
-    "layout": "1x4",
-    "category": "LOVE",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "an-endless-immersion-into-beauty-grid",
-    "name": "An Endless Immersion into Beauty",
-    "layout": "2x2",
-    "category": "LOVE",
-    "color": "bg-red-50",
-    "borderColor": "border-red-400",
-    "textColor": "text-red-500"
-  },
-  {
-    "id": "hidden-in-starlight",
-    "name": "Hidden in Starlight",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-400",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "hidden-in-starlight-grid",
-    "name": "Hidden in Starlight",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-400",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "happy-always",
-    "name": "Happy Always",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-400",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "happy-always-grid",
-    "name": "Happy Always",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-400",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "layered-keepsake-1x4",
-    "name": "Layered Keepsake",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "layered-keepsake-2x2",
-    "name": "Layered Keepsake",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "basketball-tournament",
-    "name": "Basketball Tournament",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "basketball-tournament-grid",
-    "name": "Basketball Tournament",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "berry-pop",
-    "name": "Berry Pop!",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "berry-pop-grid",
-    "name": "Berry Pop!",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "dreamy-sugar-rush",
-    "name": "Dreamy Sugar Rush",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "dreamy-sugar-rush-grid",
-    "name": "Dreamy Sugar Rush",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "guest-check",
-    "name": "Guest Check",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "guest-check-grid",
-    "name": "Guest Check",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "lucky-clovee-manifest",
-    "name": "Lucky Clovee Manifest",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "lucky-clovee-manifest-grid",
-    "name": "Lucky Clovee Manifest",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "special-delivery",
-    "name": "Special Delivery",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "special-delivery-grid",
-    "name": "Special Delivery",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "pink-diary",
-    "name": "PINK DIARY – A LITTLE WORLD OF SWEET MOMENTS",
-    "layout": "1x4",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  },
-  {
-    "id": "pink-diary-grid",
-    "name": "PINK DIARY – A LITTLE WORLD OF SWEET MOMENTS",
-    "layout": "2x2",
-    "category": "GENERAL",
-    "color": "bg-slate-50",
-    "borderColor": "border-slate-200",
-    "textColor": "text-slate-600"
-  }
+  { id: "love-certificate", name: "Love Certificate", layout: "1x4", category: "VALENTINE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-pink-50", borderColor: "border-pink-400", textColor: "text-pink-500" },
+  { id: "love-certificate-grid", name: "Love Certificate", layout: "2x2", category: "VALENTINE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-pink-50", borderColor: "border-pink-400", textColor: "text-pink-500" },
+  { id: "my-one-and-only", name: "My One & Only", layout: "1x4", category: "VALENTINE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-blue-50", borderColor: "border-blue-400", textColor: "text-blue-600" },
+  { id: "my-one-and-only-grid", name: "My One & Only", layout: "2x2", category: "VALENTINE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-blue-50", borderColor: "border-blue-400", textColor: "text-blue-600" },
+  { id: "hoaxuan", name: "Hoa Xuân", layout: "1x4", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "hoaxuan-grid", name: "Hoa Xuân", layout: "2x2", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "love-letter", name: "Love Letter", layout: "1x4", category: "VALENTINE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "love-letter-grid", name: "Love Letter", layout: "2x2", category: "VALENTINE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "lunar-new-year", name: "Tết Nguyên Đán", layout: "1x4", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "lunar-new-year-grid", name: "Tết Nguyên Đán", layout: "2x2", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "sac-xuan", name: "Sắc Xuân", layout: "1x4", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "sac-xuan-grid", name: "Sắc Xuân", layout: "2x2", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "tan-xuan", name: "Tân Xuân", layout: "1x4", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "tan-xuan-grid", name: "Tân Xuân", layout: "2x2", category: "TET HOLIDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "happy-birthday", name: "Happy Birthday", layout: "1x4", category: "BIRTHDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-yellow-50", borderColor: "border-yellow-400", textColor: "text-yellow-600" },
+  { id: "happy-birthday-grid", name: "Happy Birthday", layout: "2x2", category: "BIRTHDAY", serviceType: "PHOTOBOOTH", edition: null, color: "bg-yellow-50", borderColor: "border-yellow-400", textColor: "text-yellow-600" },
+  { id: "just-a-girl-just-perfect", name: "Just a Girl, Just Perfect", layout: "1x4", category: "8/3", serviceType: "PHOTOBOOTH", edition: null, color: "bg-purple-50", borderColor: "border-purple-400", textColor: "text-purple-600" },
+  { id: "just-a-girl-just-perfect-grid", name: "Just a Girl, Just Perfect", layout: "2x2", category: "8/3", serviceType: "PHOTOBOOTH", edition: null, color: "bg-purple-50", borderColor: "border-purple-400", textColor: "text-purple-600" },
+  { id: "an-endless-immersion-into-beauty", name: "An Endless Immersion into Beauty", layout: "1x4", category: "LOVE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "an-endless-immersion-into-beauty-grid", name: "An Endless Immersion into Beauty", layout: "2x2", category: "LOVE", serviceType: "PHOTOBOOTH", edition: null, color: "bg-red-50", borderColor: "border-red-400", textColor: "text-red-500" },
+  { id: "hidden-in-starlight", name: "Hidden in Starlight", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-400", textColor: "text-slate-600" },
+  { id: "hidden-in-starlight-grid", name: "Hidden in Starlight", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-400", textColor: "text-slate-600" },
+  { id: "happy-always", name: "Happy Always", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-400", textColor: "text-slate-600" },
+  { id: "happy-always-grid", name: "Happy Always", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-400", textColor: "text-slate-600" },
+  { id: "layered-keepsake-1x4", name: "Layered Keepsake", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "layered-keepsake-2x2", name: "Layered Keepsake", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "basketball-tournament", name: "Basketball Tournament", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "basketball-tournament-grid", name: "Basketball Tournament", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "berry-pop", name: "Berry Pop!", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "berry-pop-grid", name: "Berry Pop!", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "dreamy-sugar-rush", name: "Dreamy Sugar Rush", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "dreamy-sugar-rush-grid", name: "Dreamy Sugar Rush", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "guest-check", name: "Guest Check", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "guest-check-grid", name: "Guest Check", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "lucky-clovee-manifest", name: "Lucky Clover Manifest", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "lucky-clovee-manifest-grid", name: "Lucky Clover Manifest", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "special-delivery", name: "Special Delivery", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "special-delivery-grid", name: "Special Delivery", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "pink-diary", name: "Pink Diary – Sweet Moments", layout: "1x4", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  { id: "pink-diary-grid", name: "Pink Diary – Sweet Moments", layout: "2x2", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: null, color: "bg-slate-50", borderColor: "border-slate-200", textColor: "text-slate-600" },
+  // --- SEASON 2 NEW FRAMES ---
+  { id: "christmas-tree-6cut", name: "Christmas Tree", layout: "6-cut", category: "CHRISTMAS", serviceType: "PHOTOBOOTH", edition: "CHRISTMAS_2026", color: "bg-white", borderColor: "border-emerald-900", textColor: "text-emerald-900" },
+  { id: "editorial-grid-9cut", name: "Season 2 Editorial Grid", layout: "9-cut", category: "GENERAL", serviceType: "PHOTOBOOTH", edition: "SEASON_2", color: "bg-white", borderColor: "border-stone-300", textColor: "text-stone-900" },
+  { id: "home-alone-4cut", name: "Home Alone", layout: "1x4", category: "CHRISTMAS", serviceType: "PHOTOBOOTH", edition: "CHRISTMAS_2026", color: "bg-red-50", borderColor: "border-red-900", textColor: "text-red-900" },
+  { id: "jolly-xmas-4cut", name: "Jolly Xmas", layout: "1x4", category: "CHRISTMAS", serviceType: "PHOTOBOOTH", edition: "CHRISTMAS_2026", color: "bg-white", borderColor: "border-red-900", textColor: "text-red-900" },
+  { id: "selfbooth-retro-1x4", name: "Selfbooth Retro", layout: "1x4", category: "GENERAL", serviceType: "SELFBOOTH", edition: "SEASON_2", color: "bg-slate-50", borderColor: "border-slate-700", textColor: "text-slate-800" },
 ];
 
 export async function seedDatabase() {
-  console.log("🌱 Starting Database Seed for Photo Palette...");
+  console.log("Seeding Photo Palette Season 2 database...");
 
   // 1. Seed Branches
   for (const b of INITIAL_BRANCHES) {
@@ -773,6 +879,9 @@ export async function seedDatabase() {
         address: b.address,
         lat: b.lat ?? null,
         lng: b.lng ?? null,
+        tier: b.tier,
+        serviceTypes: JSON.stringify(b.serviceTypes),
+        specialHours: b.specialHours,
       },
       create: {
         id: b.id,
@@ -782,23 +891,57 @@ export async function seedDatabase() {
         address: b.address,
         lat: b.lat ?? null,
         lng: b.lng ?? null,
+        tier: b.tier,
+        serviceTypes: JSON.stringify(b.serviceTypes),
+        specialHours: b.specialHours,
       },
     });
   }
-  console.log(`✅ Seeded ${INITIAL_BRANCHES.length} studio branches.`);
 
-  // 2. Seed Frames
-  // Purge legacy/broken dummy frames if any
+  // 2. Seed Room Concepts & BranchConcept links
+  for (const c of INITIAL_CONCEPTS) {
+    await prisma.roomConcept.upsert({
+      where: { id: c.id },
+      update: {
+        name: c.name,
+        slug: c.slug,
+        serviceType: c.serviceType,
+        season: c.season,
+        paletteHex: c.paletteHex,
+        description: c.description,
+      },
+      create: {
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        serviceType: c.serviceType,
+        season: c.season,
+        paletteHex: c.paletteHex,
+        description: c.description,
+      },
+    });
+
+    await prisma.branchConcept.deleteMany({ where: { conceptId: c.id } });
+    if (c.branchIds.length > 0) {
+      await prisma.branchConcept.createMany({
+        data: c.branchIds.map((branchId) => ({ branchId, conceptId: c.id })),
+      });
+    }
+  }
+
+  // 3. Seed Campaigns
+  for (const camp of INITIAL_CAMPAIGNS) {
+    await prisma.campaign.upsert({
+      where: { id: camp.id },
+      update: camp,
+      create: camp,
+    });
+  }
+
+  // 4. Seed Frames (purge legacy mismatched IDs)
   await prisma.frame.deleteMany({
     where: {
-      id: {
-        in: [
-          "starlight-glow",
-          "starlight-glow-grid",
-          "hoa-xuan",
-          "hoa-xuan-grid",
-        ],
-      },
+      id: { in: ["starlight-glow", "starlight-glow-grid", "hoa-xuan", "hoa-xuan-grid"] },
     },
   });
   for (const f of INITIAL_FRAMES) {
@@ -808,6 +951,8 @@ export async function seedDatabase() {
         name: f.name,
         layout: f.layout,
         category: f.category,
+        serviceType: f.serviceType,
+        edition: f.edition,
         color: f.color,
         borderColor: f.borderColor,
         textColor: f.textColor,
@@ -817,68 +962,45 @@ export async function seedDatabase() {
         name: f.name,
         layout: f.layout,
         category: f.category,
+        serviceType: f.serviceType,
+        edition: f.edition,
         color: f.color,
         borderColor: f.borderColor,
         textColor: f.textColor,
       },
     });
   }
-  console.log(`✅ Seeded ${INITIAL_FRAMES.length} photobooth frames.`);
 
-  // 3. Seed Bookings
+  // 5. Seed Bookings
   for (const bk of INITIAL_BOOKINGS) {
     await prisma.booking.upsert({
       where: { code: bk.code },
-      update: {
-        customerName: bk.customerName,
-        customerPhone: bk.customerPhone,
-        customerEmail: bk.customerEmail,
-        branchId: bk.branchId,
-        branchName: bk.branchName,
-        packageType: bk.packageType,
-        bookingDate: bk.bookingDate,
-        timeSlot: bk.timeSlot,
-        status: bk.status,
-        totalAmount: bk.totalAmount,
-        notes: bk.notes,
-      },
-      create: {
-        code: bk.code,
-        customerName: bk.customerName,
-        customerPhone: bk.customerPhone,
-        customerEmail: bk.customerEmail,
-        branchId: bk.branchId,
-        branchName: bk.branchName,
-        packageType: bk.packageType,
-        bookingDate: bk.bookingDate,
-        timeSlot: bk.timeSlot,
-        status: bk.status,
-        totalAmount: bk.totalAmount,
-        notes: bk.notes,
-      },
+      update: bk,
+      create: bk,
     });
   }
-  console.log(`✅ Seeded ${INITIAL_BOOKINGS.length} sample bookings.`);
 
-  // 4. Seed Default Admin User
+  // 6. Seed Default Admin User with bcrypt hash
+  const passwordHash = await bcrypt.hash(env.ADMIN_SEED_PASSWORD, 10);
   await prisma.adminUser.upsert({
-    where: { username: "admin" },
-    update: {},
+    where: { username: env.ADMIN_SEED_USERNAME },
+    update: { password: passwordHash },
     create: {
-      username: "admin",
-      password: "admin123", // in production can be bcrypt hashed
+      username: env.ADMIN_SEED_USERNAME,
+      password: passwordHash,
       name: "Quản Trị Viên",
       role: "SUPER_ADMIN",
       avatar: "/logo.jpeg",
     },
   });
-  console.log("✅ Seeded default admin account (admin / admin123).");
 
-  console.log("🎉 Database seeding completed successfully!");
+  console.log(
+    `Seeded ${INITIAL_BRANCHES.length} branches, ${INITIAL_CONCEPTS.length} concepts, ${INITIAL_CAMPAIGNS.length} campaigns, ${INITIAL_FRAMES.length} frames, ${INITIAL_BOOKINGS.length} bookings, 1 hashed admin.`,
+  );
 }
 
-// Execute if run directly
-if (process.argv[1] && process.argv[1].endsWith("seed.ts")) {
+const currentFile = fileURLToPath(import.meta.url);
+if (process.argv[1] && path.resolve(process.argv[1]) === currentFile) {
   seedDatabase()
     .then(async () => {
       await prisma.$disconnect();
