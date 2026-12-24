@@ -1,23 +1,34 @@
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../prisma.js";
 
 export const statsRouter = Router();
 
-// GET /api/stats - Dashboard analytics
-statsRouter.get("/", async (_req: Request, res: Response) => {
+// GET /api/stats - Public safe summary + Season 2 counts
+statsRouter.get("/", async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const today = new Date().toISOString().split("T")[0];
 
     const [
       totalFrames,
       totalBranches,
+      totalSelfboothBranches,
+      totalPlusBranches,
+      totalRoomConcepts,
+      activeCampaigns,
       totalBookings,
       todayBookings,
       confirmedBookings,
       completedBookings,
+      popularGroups,
     ] = await Promise.all([
       prisma.frame.count({ where: { isActive: true } }),
       prisma.branch.count({ where: { isActive: true } }),
+      prisma.branch.count({
+        where: { isActive: true, serviceTypes: { contains: "SELFBOOTH" } },
+      }),
+      prisma.branch.count({ where: { isActive: true, tier: "PLUS" } }),
+      prisma.roomConcept.count({ where: { isActive: true } }),
+      prisma.campaign.count({ where: { isActive: true } }),
       prisma.booking.count(),
       prisma.booking.count({ where: { bookingDate: today } }),
       prisma.booking.findMany({
@@ -25,29 +36,32 @@ statsRouter.get("/", async (_req: Request, res: Response) => {
         select: { totalAmount: true },
       }),
       prisma.booking.count({ where: { status: "COMPLETED" } }),
+      prisma.frame.groupBy({
+        by: ["category"],
+        where: { isActive: true },
+        _count: { category: true },
+        orderBy: { _count: { category: "desc" } },
+        take: 1,
+      }),
     ]);
 
     const estimatedRevenue = confirmedBookings.reduce(
       (sum, b) => sum + (b.totalAmount || 0),
-      0
+      0,
     );
 
-    // Find most popular frame category
-    const frames = await prisma.frame.groupBy({
-      by: ["category"],
-      _count: { category: true },
-      orderBy: { _count: { category: "desc" } },
-      take: 1,
-    });
-
     const popularCategory =
-      frames.length > 0 ? frames[0].category : "TRENDY_HOT";
+      popularGroups.length > 0 ? popularGroups[0].category : "GENERAL";
 
     res.json({
       success: true,
       data: {
         totalFrames,
         totalBranches,
+        totalSelfboothBranches,
+        totalPlusBranches,
+        totalRoomConcepts,
+        activeCampaigns,
         totalBookings,
         todayBookings,
         completedBookings,
@@ -55,8 +69,7 @@ statsRouter.get("/", async (_req: Request, res: Response) => {
         popularCategory,
       },
     });
-  } catch (error) {
-    console.error("Error fetching stats:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi lấy thống kê" });
+  } catch (err) {
+    next(err);
   }
 });

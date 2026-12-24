@@ -1,12 +1,49 @@
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import { prisma } from "../prisma.js";
+import { requireAuth } from "../middlewares/auth.js";
+import { validateBody } from "../middlewares/validate.js";
+import { formatBranch } from "../utils/parsers.js";
 
 export const branchRouter = Router();
 
-// GET /api/branches - List all branches with search/filter
-branchRouter.get("/", async (req: Request, res: Response) => {
+const specialHoursSchema = z
+  .object({
+    label: z.string().trim().min(1),
+    dateRange: z.string().trim().min(1),
+    closeTime: z.string().trim().min(1),
+  })
+  .nullable()
+  .optional();
+
+const createBranchSchema = z.object({
+  name: z.string().trim().min(2, "Tên chi nhánh tối thiểu 2 ký tự."),
+  area: z.string().trim().optional(),
+  city: z.string().trim().min(2, "Vui lòng nhập tỉnh/thành phố."),
+  address: z.string().trim().min(2, "Vui lòng nhập địa chỉ chi nhánh."),
+  lat: z.union([z.number(), z.string()]).nullable().optional(),
+  lng: z.union([z.number(), z.string()]).nullable().optional(),
+  tier: z.enum(["STANDARD", "PLUS"]).default("STANDARD"),
+  serviceTypes: z.array(z.enum(["PHOTOBOOTH", "SELFBOOTH"])).min(1).default(["PHOTOBOOTH"]),
+  specialHours: specialHoursSchema,
+  conceptIds: z.array(z.string()).optional(),
+});
+
+const updateBranchSchema = createBranchSchema.partial().extend({
+  isActive: z.boolean().optional(),
+});
+
+function parseCoord(value: number | string | null | undefined): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const num = typeof value === "number" ? value : Number.parseFloat(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+// GET /api/branches
+branchRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { city, area, search } = req.query;
+    const { city, area, search, serviceType, tier, concept } = req.query;
 
     const whereClause: Record<string, unknown> = {
       isActive: true,
@@ -15,42 +52,89 @@ branchRouter.get("/", async (req: Request, res: Response) => {
     if (city && typeof city === "string" && city !== "ALL") {
       whereClause.city = city;
     }
-
     if (area && typeof area === "string" && area !== "ALL") {
       whereClause.area = area;
     }
-
+    if (tier && typeof tier === "string" && tier !== "ALL") {
+      whereClause.tier = tier;
+    }
+    if (serviceType && typeof serviceType === "string" && serviceType !== "ALL") {
+      whereClause.serviceTypes = { contains: serviceType };
+    }
+    if (concept && typeof concept === "string" && concept !== "ALL") {
+      whereClause.concepts = {
+        some: {
+          OR: [{ conceptId: concept }, { concept: { slug: concept } }],
+        },
+      };
+    }
     if (search && typeof search === "string") {
       whereClause.OR = [
         { name: { contains: search } },
         { address: { contains: search } },
         { area: { contains: search } },
+        { city: { contains: search } },
       ];
     }
 
     const branches = await prisma.branch.findMany({
       where: whereClause,
+      include: {
+        concepts: {
+          include: {
+            concept: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                serviceType: true,
+                season: true,
+                paletteHex: true,
+                description: true,
+                coverImage: true,
+              },
+            },
+          },
+        },
+      },
       orderBy: { id: "asc" },
     });
 
-    res.json({ success: true, count: branches.length, data: branches });
-  } catch (error) {
-    console.error("Error fetching branches:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi lấy danh sách chi nhánh" });
+    const formatted = branches.map(formatBranch);
+    res.json({ success: true, count: formatted.length, data: formatted });
+  } catch (err) {
+    next(err);
   }
 });
 
-// GET /api/branches/:id - Get branch details
-branchRouter.get("/:id", async (req: Request, res: Response) => {
+// GET /api/branches/:id
+branchRouter.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const id = parseInt(String(req.params.id), 10);
-    if (isNaN(id)) {
-      return res.status(400).json({ success: false, message: "ID không hợp lệ" });
+    const id = Number.parseInt(String(req.params.id), 10);
+    if (Number.isNaN(id)) {
+      res.status(400).json({ success: false, message: "ID chi nhánh không hợp lệ." });
+      return;
     }
 
     const branch = await prisma.branch.findUnique({
       where: { id },
       include: {
+        concepts: {
+          include: {
+            concept: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                serviceType: true,
+                season: true,
+                paletteHex: true,
+                description: true,
+                coverImage: true,
+              },
+            },
+          },
+        },
         bookings: {
           orderBy: { createdAt: "desc" },
           take: 10,
@@ -59,91 +143,159 @@ branchRouter.get("/:id", async (req: Request, res: Response) => {
     });
 
     if (!branch) {
-      return res.status(404).json({ success: false, message: "Không tìm thấy chi nhánh" });
+      res.status(404).json({ success: false, message: "Không tìm thấy chi nhánh." });
+      return;
     }
 
-    res.json({ success: true, data: branch });
-  } catch (error) {
-    console.error("Error fetching branch:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi lấy thông tin chi nhánh" });
+    res.json({ success: true, data: formatBranch(branch) });
+  } catch (err) {
+    next(err);
   }
 });
 
-// POST /api/branches - Create new branch
-branchRouter.post("/", async (req: Request, res: Response) => {
-  try {
-    const { name, area, city, address, lat, lng } = req.body;
-
-    if (!name || !city || !address) {
-      return res.status(400).json({
-        success: false,
-        message: "Vui lòng cung cấp đầy đủ tên, tỉnh thành và địa chỉ chi nhánh",
+// POST /api/branches (Protected)
+branchRouter.post(
+  "/",
+  requireAuth,
+  validateBody(createBranchSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as z.infer<typeof createBranchSchema>;
+      const created = await prisma.branch.create({
+        data: {
+          name: body.name,
+          area: body.area || body.city,
+          city: body.city,
+          address: body.address,
+          lat: parseCoord(body.lat) ?? null,
+          lng: parseCoord(body.lng) ?? null,
+          tier: body.tier,
+          serviceTypes: JSON.stringify(body.serviceTypes),
+          specialHours: body.specialHours ? JSON.stringify(body.specialHours) : null,
+          ...(body.conceptIds && body.conceptIds.length > 0
+            ? {
+                concepts: {
+                  create: body.conceptIds.map((conceptId) => ({ conceptId })),
+                },
+              }
+            : {}),
+        },
+        include: {
+          concepts: {
+            include: {
+              concept: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  serviceType: true,
+                  season: true,
+                  paletteHex: true,
+                  description: true,
+                  coverImage: true,
+                },
+              },
+            },
+          },
+        },
       });
+
+      res.status(201).json({ success: true, data: formatBranch(created) });
+    } catch (err) {
+      next(err);
     }
+  },
+);
 
-    const newBranch = await prisma.branch.create({
-      data: {
-        name: name.trim(),
-        area: (area || city).trim(),
-        city: city.trim(),
-        address: address.trim(),
-        lat: lat ? parseFloat(lat) : null,
-        lng: lng ? parseFloat(lng) : null,
-      },
-    });
+// PUT /api/branches/:id (Protected)
+branchRouter.put(
+  "/:id",
+  requireAuth,
+  validateBody(updateBranchSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = Number.parseInt(String(req.params.id), 10);
+      if (Number.isNaN(id)) {
+        res.status(400).json({ success: false, message: "ID chi nhánh không hợp lệ." });
+        return;
+      }
 
-    res.status(201).json({ success: true, data: newBranch });
-  } catch (error) {
-    console.error("Error creating branch:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi tạo chi nhánh mới" });
-  }
-});
+      const body = req.body as z.infer<typeof updateBranchSchema>;
+      const lat = parseCoord(body.lat);
+      const lng = parseCoord(body.lng);
 
-// PUT /api/branches/:id - Update existing branch
-branchRouter.put("/:id", async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(String(req.params.id), 10);
-    if (isNaN(id)) {
-      return res.status(400).json({ success: false, message: "ID không hợp lệ" });
+      const updated = await prisma.$transaction(async (tx) => {
+        if (body.conceptIds !== undefined) {
+          await tx.branchConcept.deleteMany({ where: { branchId: id } });
+          if (body.conceptIds.length > 0) {
+            await tx.branchConcept.createMany({
+              data: body.conceptIds.map((conceptId) => ({ branchId: id, conceptId })),
+            });
+          }
+        }
+
+        return tx.branch.update({
+          where: { id },
+          data: {
+            ...(body.name !== undefined && { name: body.name }),
+            ...(body.area !== undefined && { area: body.area }),
+            ...(body.city !== undefined && { city: body.city }),
+            ...(body.address !== undefined && { address: body.address }),
+            ...(lat !== undefined && { lat }),
+            ...(lng !== undefined && { lng }),
+            ...(body.tier !== undefined && { tier: body.tier }),
+            ...(body.serviceTypes !== undefined && {
+              serviceTypes: JSON.stringify(body.serviceTypes),
+            }),
+            ...(body.specialHours !== undefined && {
+              specialHours: body.specialHours ? JSON.stringify(body.specialHours) : null,
+            }),
+            ...(body.isActive !== undefined && { isActive: body.isActive }),
+          },
+          include: {
+            concepts: {
+              include: {
+                concept: {
+                  select: {
+                    id: true,
+                    name: true,
+                    slug: true,
+                    serviceType: true,
+                    season: true,
+                    paletteHex: true,
+                    description: true,
+                    coverImage: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+      });
+
+      res.json({ success: true, data: formatBranch(updated) });
+    } catch (err) {
+      next(err);
     }
+  },
+);
 
-    const { name, area, city, address, lat, lng, isActive } = req.body;
+// DELETE /api/branches/:id (Protected)
+branchRouter.delete(
+  "/:id",
+  requireAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = Number.parseInt(String(req.params.id), 10);
+      if (Number.isNaN(id)) {
+        res.status(400).json({ success: false, message: "ID chi nhánh không hợp lệ." });
+        return;
+      }
 
-    const updated = await prisma.branch.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name: name.trim() }),
-        ...(area !== undefined && { area: area.trim() }),
-        ...(city !== undefined && { city: city.trim() }),
-        ...(address !== undefined && { address: address.trim() }),
-        ...(lat !== undefined && { lat: lat ? parseFloat(lat) : null }),
-        ...(lng !== undefined && { lng: lng ? parseFloat(lng) : null }),
-        ...(isActive !== undefined && { isActive }),
-      },
-    });
-
-    res.json({ success: true, data: updated });
-  } catch (error) {
-    console.error("Error updating branch:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi cập nhật chi nhánh" });
-  }
-});
-
-// DELETE /api/branches/:id - Delete branch
-branchRouter.delete("/:id", async (req: Request, res: Response) => {
-  try {
-    const id = parseInt(String(req.params.id), 10);
-    if (isNaN(id)) {
-      return res.status(400).json({ success: false, message: "ID không hợp lệ" });
+      await prisma.branch.delete({ where: { id } });
+      res.json({ success: true, message: "Đã xóa chi nhánh thành công." });
+    } catch (err) {
+      next(err);
     }
-
-    await prisma.branch.delete({
-      where: { id },
-    });
-
-    res.json({ success: true, message: "Đã xóa chi nhánh thành công" });
-  } catch (error) {
-    console.error("Error deleting branch:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi xóa chi nhánh" });
-  }
-});
+  },
+);

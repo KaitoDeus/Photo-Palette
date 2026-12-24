@@ -1,18 +1,18 @@
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { seedDatabase } from "../seed.js";
+import { requireAuth } from "../middlewares/auth.js";
 
 export const seedRouter = Router();
 
-// POST /api/seed - Trigger DB seed
-seedRouter.post("/", async (_req: Request, res: Response) => {
+// POST /api/seed (Protected)
+seedRouter.post("/", requireAuth, async (_req: Request, res: Response, next: NextFunction) => {
   try {
     await seedDatabase();
     res.json({
       success: true,
-      message: "Khởi tạo dữ liệu cơ sở dữ liệu thành công (35 chi nhánh, khung ảnh, bookings mẫu)",
+      message: "Khởi tạo dữ liệu Season 2 thành công.",
     });
-  } catch (error) {
-    console.error("Error running seed API:", error);
-    res.status(500).json({ success: false, message: "Lỗi máy chủ khi seed database" });
+  } catch (err) {
+    next(err);
   }
 });
