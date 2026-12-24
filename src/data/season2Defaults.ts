@@ -19,6 +19,11 @@ export const DEFAULT_CONCEPTS: RoomConcept[] = [
   { id: "fur-room", name: "Fur Room", slug: "fur-room", serviceType: "PHOTOBOOTH", season: "SIGNATURE", paletteHex: "#78716C", description: "Phòng nền lông ấm áp (nâu, xanh mint, trắng) sẵn sàng cho mùa đông.", branchIds: [1, 2, 17, 19, 23, 24] },
   { id: "wooden-room", name: "Wooden Room", slug: "wooden-room", serviceType: "PHOTOBOOTH", season: "SIGNATURE", paletteHex: "#92623A", description: "Tông gỗ ấm tự nhiên mang lại cảm giác tối giản kiểu Hàn.", branchIds: [2, 17, 23] },
   { id: "selfbooth-retro", name: "Selfbooth Retro", slug: "selfbooth-retro", serviceType: "SELFBOOTH", season: "SIGNATURE", paletteHex: "#334155", description: "Không gian chụp tự túc lấy cảm hứng film retro và tạp chí cũ.", branchIds: [9, 17, 19, 25] },
+  { id: "full-body", name: "Full Body", slug: "full-body", serviceType: "PHOTOBOOTH", season: "HIGHLIGHTS", paletteHex: "#B8CFE0", description: "Góc chụp toàn thân nổi bật trên Story Highlights @posepalette_vn.", branchIds: [] },
+  { id: "blue-sparkle", name: "Blue Sparkle", slug: "blue-sparkle", serviceType: "PHOTOBOOTH", season: "HIGHLIGHTS", paletteHex: "#93C5FD", description: "Khung xanh sáng lấp lánh phong cách Y2K từ @posepalette_vn.", branchIds: [] },
+  { id: "candy-cloud", name: "Candy Cloud", slug: "candy-cloud", serviceType: "PHOTOBOOTH", season: "HIGHLIGHTS", paletteHex: "#F5E6DA", description: "Tông mây kem ngọt ngào nhẹ nhàng từ @posepalette_vn.", branchIds: [] },
+  { id: "9-cut", name: "9 Cut", slug: "9-cut", serviceType: "PHOTOBOOTH", season: "HIGHLIGHTS", paletteHex: "#E7E5E0", description: "Bố cục 9 ô lưới tối giản cho chuỗi tạo dáng đa dạng.", branchIds: [] },
+  { id: "fairy-garden", name: "Fairy Garden", slug: "fairy-garden", serviceType: "PHOTOBOOTH", season: "HIGHLIGHTS", paletteHex: "#E8C5C8", description: "Khung hồng phấn mộng mơ điểm hoa lá từ @posepalette_vn.", branchIds: [] },
 ];
 
 export const DEFAULT_CAMPAIGNS: Campaign[] = [
