@@ -46,6 +46,7 @@ test-results/
 unslop-story/
 unslop/original.*
 photo-palette-backup-*.json
+server/uploads/
 *.tmp
 *.bak
 
