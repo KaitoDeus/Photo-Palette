@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
 import {
-  Download,
-  Video,
-  Sparkles,
-  Share2,
-  Check,
   Camera,
-  MapPin,
-  Heart,
-  Info,
+  Check,
   Clock,
-  ArrowRight,
-  Loader2,
+  Download,
+  Info,
+  MapPin,
+  Share2,
+  Video,
 } from "lucide-react";
-import { api } from "../services/api";
+import { Link, useParams } from "react-router-dom";
+import { API_BASE_URL, api } from "../services/api";
 
 interface ShareData {
   id: string;
@@ -22,194 +18,172 @@ interface ShareData {
   videoData?: string | null;
   frameName?: string;
   layout?: string;
+  expiresAt?: string;
   createdAt: string;
+}
+
+function resolveMediaUrl(url: string): string {
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (API_BASE_URL === "/api") return url;
+  return API_BASE_URL.replace(/\/api$/, "") + url;
 }
 
 const SharePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<ShareData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(Boolean(id));
+  const [error, setError] = useState<string | null>(
+    id ? null : "Không tìm thấy mã chia sẻ.",
+  );
   const [copied, setCopied] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [isIOS] = useState(
+    () =>
+      typeof navigator !== "undefined" &&
+      (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)),
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (!id) return;
 
-    // Detect iOS
-    const isIOSDevice =
-      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    setIsIOS(isIOSDevice);
-
-    if (!id) {
-      setError("Không tìm thấy mã chia sẻ.");
-      setIsLoading(false);
-      return;
-    }
-
-    const loadShareData = async () => {
-      try {
-        // Try backend API first
-        const res = await api.shares.get(id);
-        if (res.success && res.data) {
-          setData(res.data);
-          setIsLoading(false);
-          return;
-        }
-
-        // Try local storage fallback
-        const local = localStorage.getItem(`pp_share_${id}`);
-        if (local) {
-          setData(JSON.parse(local));
-          setIsLoading(false);
-          return;
-        }
-
-        setError(res.message || "Ảnh hoặc video đã hết hạn sau 24h.");
-      } catch (err) {
-        // Try local storage
-        const local = localStorage.getItem(`pp_share_${id}`);
-        if (local) {
-          setData(JSON.parse(local));
-        } else {
-          setError("Không thể tải ảnh. Vui lòng kiểm tra kết nối mạng.");
-        }
-      } finally {
-        setIsLoading(false);
+    let cancelled = false;
+    api.shares.get(id).then((res) => {
+      if (cancelled) return;
+      if (res.success && res.data) {
+        setData({
+          ...res.data,
+          photoData: resolveMediaUrl(res.data.photoData),
+          videoData: res.data.videoData
+            ? resolveMediaUrl(res.data.videoData)
+            : null,
+        });
+        setError(null);
+      } else {
+        setError(res.message || "Ảnh hoặc video đã hết hạn sau 24 giờ.");
       }
-    };
+      setIsLoading(false);
+    });
 
-    loadShareData();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  const handleDownloadImage = () => {
-    if (!data?.photoData) return;
+  const handleDownload = (url: string, filename: string) => {
     const link = document.createElement("a");
-    link.href = data.photoData;
-    link.download = `photo-palette-${id}.jpg`;
+    link.href = url;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  const handleDownloadVideo = () => {
-    if (!data?.videoData) return;
-    const link = document.createElement("a");
-    link.href = data.videoData;
-    link.download = `photo-palette-recap-${id}.webm`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-rose-50/40 flex flex-col items-center justify-center p-4">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-rose-200 border-t-rose-500 rounded-full animate-spin" />
-          <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-rose-500" size={24} />
-        </div>
-        <p className="mt-4 text-slate-600 font-bold text-sm animate-pulse">
-          Đang tải kỷ niệm của bạn...
-        </p>
+      <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-4 gap-3">
+        <div className="w-10 h-10 border-2 border-rule border-t-accent rounded-full animate-spin" />
+        <p className="text-sm text-muted">Đang tải ảnh chia sẻ...</p>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-rose-50/40 flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-20 h-20 bg-rose-100 rounded-full flex items-center justify-center text-rose-500 mb-4 shadow-inner">
-          <Clock size={36} />
+      <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-accent-soft text-accent border border-brand-200 flex items-center justify-center mb-4">
+          <Clock size={26} strokeWidth={1.6} />
         </div>
-        <h2 className="text-2xl font-black text-slate-800 mb-2">Ảnh Đã Hết Hạn</h2>
-        <p className="text-slate-600 max-w-sm mb-6 text-sm">
-          {error || "Liên kết này đã quá hạn 24 giờ để đảm bảo quyền riêng tư người dùng."}
+        <h1 className="text-2xl font-semibold text-ink mb-2">
+          Liên kết đã hết hạn
+        </h1>
+        <p className="text-sm text-muted max-w-sm mb-6 leading-relaxed">
+          {error || "Ảnh và video chia sẻ được tự động xóa sau 24 giờ."}
         </p>
         <Link
           to="/"
-          className="py-3 px-6 rounded-full bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-200 hover:bg-rose-600 transition-all"
+          className="px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-medium transition-colors"
         >
-          Về Trang Chủ Photo Palette
+          Về trang chủ Photo Palette
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-rose-50/60 via-white to-pink-50/40 py-8 px-4 flex flex-col items-center">
-      <div className="max-w-md w-full flex flex-col items-center text-center">
-        {/* Brand Header */}
-        <div className="mb-6 flex flex-col items-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-600 text-xs font-black uppercase tracking-wider mb-2">
-            <Sparkles size={14} className="text-rose-500" /> Photo Palette Studio
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Kỷ Niệm Của Bạn Đã Sẵn Sàng!
+    <div className="min-h-screen bg-paper py-10 px-4 flex flex-col items-center">
+      <div className="max-w-md w-full space-y-6">
+        <header className="text-center space-y-1.5">
+          <h1 className="text-2xl font-semibold text-ink">
+            Ảnh của bạn đã sẵn sàng
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1">
-            Khung ảnh: <span className="font-bold text-rose-500">{data.frameName}</span>
+          <p className="text-xs text-muted font-mono-meta">
+            {data.frameName} · {data.layout}
           </p>
-        </div>
+        </header>
 
-        {/* iOS Save Instruction Banner */}
         {isIOS && (
-          <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3.5 rounded-2xl flex items-start gap-2.5 text-xs text-left w-full mb-4 shadow-sm">
-            <Info size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
+          <div className="bg-frost border border-frost-border text-frost-ink p-3.5 rounded-xl flex items-start gap-2.5 text-xs leading-relaxed">
+            <Info size={16} className="shrink-0 mt-0.5" />
             <p>
-              <strong>Mẹo iPhone / iPad:</strong> Nhấn giữ vào ảnh bên dưới rồi chọn <strong>"Lưu vào Ảnh"</strong> (Save to Photos) để lưu trực tiếp vào Camera Roll nhé!
+              Trên iPhone/iPad, bạn có thể nhấn giữ vào ảnh bên dưới rồi chọn{" "}
+              <strong>Lưu vào Ảnh</strong>.
             </p>
           </div>
         )}
 
-        {/* Photostrip Image Card */}
-        <div className="w-full bg-white p-3 sm:p-4 rounded-[32px] shadow-[0_20px_50px_rgba(244,63,94,0.12)] border border-rose-100 mb-6 flex flex-col items-center">
-          <div className="relative overflow-hidden rounded-2xl w-full max-w-[340px] shadow-sm">
+        <div className="bg-surface border border-rule rounded-2xl p-4 space-y-4">
+          <div className="overflow-hidden rounded-xl bg-subtle">
             <img
               src={data.photoData}
-              alt="Photo Palette Strip"
-              className="w-full h-auto object-contain mx-auto select-none"
+              alt="Ảnh chụp Photo Palette"
+              className="w-full h-auto object-contain mx-auto"
             />
           </div>
 
-          {/* Quick Action Button for Image */}
-          <div className="w-full mt-4 flex gap-2">
+          <div className="flex gap-2">
             <button
-              onClick={handleDownloadImage}
-              className="flex-1 py-3 px-4 bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-extrabold text-sm rounded-2xl shadow-md shadow-rose-200 flex items-center justify-center gap-2 transition-all"
+              type="button"
+              onClick={() =>
+                handleDownload(data.photoData, `photo-palette-${id}.jpg`)
+              }
+              className="flex-1 py-2.5 px-4 bg-accent hover:bg-accent-hover text-white font-medium text-sm rounded-lg inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <Download size={18} /> Lưu Ảnh Về Máy
+              <Download size={16} />
+              <span>Lưu ảnh về máy</span>
             </button>
             <button
+              type="button"
               onClick={handleCopyLink}
-              className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-2xl flex items-center justify-center gap-1.5 transition-all"
-              title="Sao chép link"
+              aria-label="Sao chép liên kết chia sẻ"
+              className="py-2.5 px-3.5 bg-paper hover:bg-subtle border border-rule text-ink rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer"
             >
-              {copied ? <Check size={18} className="text-emerald-600" /> : <Share2 size={18} />}
+              {copied ? (
+                <Check size={16} className="text-pine" />
+              ) : (
+                <Share2 size={16} />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Video Recap / Timelapse Section (if available) */}
         {data.videoData && (
-          <div className="w-full bg-white p-4 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.06)] border border-slate-100 mb-6 flex flex-col items-center">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="p-1.5 rounded-full bg-purple-100 text-purple-600">
-                <Video size={16} />
-              </span>
-              <h3 className="font-extrabold text-base text-slate-900">
-                Video Recap / Boomerang Hậu Trường
-              </h3>
+          <div className="bg-surface border border-rule rounded-2xl p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <Video size={16} className="text-frost-ink" />
+              <span>Video recap hậu trường</span>
             </div>
-
-            <div className="relative rounded-2xl overflow-hidden w-full max-w-[320px] aspect-[3/4] bg-black shadow-inner">
+            <div className="rounded-xl overflow-hidden bg-ink aspect-[4/3]">
               <video
                 src={data.videoData}
                 controls
@@ -220,36 +194,38 @@ const SharePage: React.FC = () => {
                 className="w-full h-full object-contain"
               />
             </div>
-
             <button
-              onClick={handleDownloadVideo}
-              className="w-full mt-3 py-3 px-4 bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-extrabold text-sm rounded-2xl shadow-md shadow-purple-200 flex items-center justify-center gap-2 transition-all"
+              type="button"
+              onClick={() =>
+                handleDownload(data.videoData!, `photo-palette-recap-${id}.webm`)
+              }
+              className="w-full py-2.5 px-4 bg-frost hover:bg-frost-border/60 text-frost-ink border border-frost-border font-medium text-sm rounded-lg inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <Download size={18} /> Lưu Video Kỷ Niệm
+              <Download size={16} />
+              <span>Lưu video recap</span>
             </button>
           </div>
         )}
 
-        {/* Next Steps CTA */}
-        <div className="w-full space-y-3 mt-2">
+        <div className="space-y-2.5">
           <Link
-            to="/photobooth"
-            className="w-full py-3.5 px-4 rounded-2xl bg-white border border-rose-200 hover:border-rose-300 text-rose-600 font-bold text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all"
+            to="/#photobooth"
+            className="w-full py-2.5 px-4 rounded-lg bg-surface border border-rule hover:border-accent/40 text-ink font-medium text-sm flex items-center justify-center gap-2 transition-colors"
           >
-            <Camera size={18} /> Chụp Thêm Khung Khác
+            <Camera size={16} className="text-accent" />
+            <span>Chụp thêm khung khác</span>
           </Link>
-
           <Link
             to="/about#locator"
-            className="w-full py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all"
+            className="w-full py-2.5 px-4 rounded-lg bg-ink hover:bg-ink/90 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors"
           >
-            <MapPin size={18} /> Ghé Thăm 35 Studio Toàn Quốc <ArrowRight size={16} />
+            <MapPin size={16} />
+            <span>Tìm studio gần bạn</span>
           </Link>
         </div>
 
-        {/* Footer info */}
-        <p className="text-[11px] text-slate-400 mt-8">
-          Photo Palette Photobooth Studio Vietnam &bull; Tự động xóa sau 24h
+        <p className="font-mono-meta text-[11px] text-meta text-center">
+          photo palette · tự động xóa sau 24 giờ
         </p>
       </div>
     </div>

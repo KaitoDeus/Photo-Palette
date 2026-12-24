@@ -6,99 +6,98 @@ const PrivacyPolicyPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="pt-24 pb-20 min-h-screen bg-brand-50">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-brand-100">
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-8 border-b-2 border-brand-200 pb-4 inline-block">
-            Chính Sách & Miễn Trừ Trách Nhiệm
-          </h1>
+    <div className="bg-paper min-h-screen py-12 lg:py-16">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        <article className="bg-surface border border-rule rounded-2xl p-8 sm:p-10 space-y-8">
+          <header className="border-b border-rule pb-6">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
+              Chính sách &amp; Miễn trừ trách nhiệm
+            </h1>
+          </header>
 
-          <div className="space-y-8 text-slate-600 leading-relaxed">
-            <section>
-              <h2 className="text-2xl font-bold text-brand-500 mb-4 flex items-center gap-2">
-                1. Mục Đích Dự Án
+          <div className="space-y-8 text-sm text-muted leading-relaxed">
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold text-ink">
+                1. Mục đích dự án
               </h2>
               <p>
-                Photo Palette là một phần mềm được xây dựng và phát triển bởi Võ
-                Anh Khải với mục đích chính là học hỏi, nghiên cứu và rèn luyện
-                kỹ năng lập trình web .
+                Photo Palette là dự án cá nhân được phát triển bởi Võ Anh Khải
+                với mục đích học hỏi, nghiên cứu và rèn luyện kỹ năng lập trình
+                web.
               </p>
-              <p className="mt-2">
-                Dự án này hoàn toàn phi lợi nhuận. Mình không thu bất kỳ khoản
-                phí nào từ người chơi, không gắn quảng cáo, và chắc chắn không
-                sử dụng cho mục đích kinh doanh hay thương mại nào.
+              <p>
+                Website hoạt động phi lợi nhuận, không thu phí trực tuyến, không
+                gắn quảng cáo và không sử dụng dữ liệu cho mục đích thương mại.
               </p>
             </section>
 
-            <section>
-              <h2 className="text-2xl font-bold text-brand-500 mb-4 flex items-center gap-2">
-                2. Miễn Trừ Trách Nhiệm
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold text-ink">
+                2. Miễn trừ trách nhiệm
               </h2>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc pl-5 space-y-1.5">
                 <li>
-                  Tất cả hình ảnh, tài nguyên, và ý tưởng thiết kế trong dự án
-                  này có thể được mình tham khảo từ các nguồn mở trên mạng
+                  Một số hình ảnh, tài nguyên khung và ý tưởng thiết kế được
+                  tham khảo từ các nguồn công khai phục vụ minh họa giao diện.
                 </li>
                 <li>
-                  Hình ảnh mẫu được sử dụng để làm ví dụ minh họa trên trang
-                  web. Nếu không muốn hình ảnh xuất hiện tại đây, vui lòng liên
-                  hệ với mình để mình gỡ xuống ngay lập tức.
+                  Nếu bạn là chủ sở hữu nội dung và muốn gỡ bỏ hình ảnh, vui
+                  lòng liên hệ qua email bên dưới để được xử lý ngay.
                 </li>
                 <li>
-                  Dự án này hoàn toàn độc lập, không hề có liên quan hay hợp tác
-                  với bất kỳ tổ chức, công ty hay nhãn hàng nào khác.
+                  Dự án độc lập cho mục đích học tập, không đại diện thương mại
+                  chính thức cho bất kỳ tổ chức nào.
                 </li>
               </ul>
             </section>
 
-            <section>
-              <h2 className="text-2xl font-bold text-brand-500 mb-4 flex items-center gap-2">
-                3. Vấn Đề Quyền Riêng Tư Và Dữ Liệu
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold text-ink">
+                3. Quyền riêng tư &amp; Dữ liệu ảnh/video
               </h2>
-              <ul className="list-disc pl-5 mt-2 space-y-2">
+              <ul className="list-disc pl-5 space-y-1.5">
                 <li>
-                  Tất cả hình ảnh các bạn chụp đều được xử lý trực tiếp ngay
-                  trên trình duyệt máy tính hoặc điện thoại của bạn.
+                  Quá trình mở camera, áp filter màu, chụp ảnh và ghép khung
+                  diễn ra hoàn toàn ngay trên trình duyệt của bạn.
                 </li>
                 <li>
-                  Hệ thống sẽ không lưu lại, không tải lên hay chia sẻ bất cứ
-                  bức ảnh nào của bạn.
+                  Nếu bạn chỉ tải ảnh trực tiếp trên máy, hệ thống{" "}
+                  <strong className="text-ink font-medium">không</strong> tải
+                  bất kỳ tệp nào lên máy chủ.
                 </li>
                 <li>
-                  Chỉ cần tắt trang web thì mọi dữ liệu hình ảnh sẽ tự động xóa
-                  bỏ hoàn toàn.
+                  Khi bạn chủ động bấm{" "}
+                  <strong className="text-ink font-medium">
+                    Tạo mã QR chia sẻ
+                  </strong>
+                  , ảnh thành phẩm (và video recap nếu có) sẽ được lưu tạm thời
+                  trên máy chủ qua đường dẫn ngẫu nhiên để điện thoại quét tải
+                  về. Các tệp và metadata này sẽ tự động xóa sau{" "}
+                  <strong className="text-ink font-medium">24 giờ</strong>.
                 </li>
               </ul>
             </section>
 
-            <section className="bg-brand-50 p-6 rounded-xl border border-brand-100">
-              <h2 className="text-xl font-bold text-slate-800 mb-2">
-                Liên Hệ Tác Giả
+            <section className="bg-paper border border-rule rounded-xl p-5 space-y-1.5">
+              <h2 className="text-sm font-semibold text-ink">
+                Liên hệ tác giả
               </h2>
-              <p className="text-sm">
-                Nếu có bất cứ thắc mắc nào về bản quyền hoặc nội dung trên trang
-                web, mọi người cứ thoải mái liên hệ với mình qua thông tin dưới
-                đây để mình xử lý nhanh nhất nhé:
+              <p className="text-xs text-muted">
+                Võ Anh Khải ·{" "}
+                <a
+                  href="mailto:khaivo300605@gmail.com"
+                  className="text-accent font-medium hover:underline"
+                >
+                  khaivo300605@gmail.com
+                </a>
               </p>
-              <div className="mt-4 font-medium flex flex-col gap-1">
-                <span>Người phát triển: Võ Anh Khải</span>
-                <span>
-                  Email:{" "}
-                  <a
-                    href="mailto:khaivo300605@gmail.com"
-                    className="text-brand-500 hover:underline"
-                  >
-                    khaivo300605@gmail.com
-                  </a>
-                </span>
-              </div>
             </section>
 
-            <div className="pt-8 border-t border-slate-100 text-center text-slate-400 text-sm italic">
-              Cập nhật lần cuối ngày 21 tháng 02 năm 2026
-            </div>
+            <footer className="pt-4 border-t border-rule font-mono-meta text-xs text-meta">
+              Cập nhật lần cuối: 24/12/2026 (Season 2)
+            </footer>
           </div>
-        </div>
+        </article>
       </div>
     </div>
   );
